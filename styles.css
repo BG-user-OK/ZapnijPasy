@@ -1,4 +1,4 @@
-/* Zapnij Pasy vGPT_2.20.2 */
+/* Zapnij Pasy vGPT_2.21.0 */
 :root {
   color-scheme: dark;
   --page: #08090b;
@@ -304,11 +304,14 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 
 /* Local candidate: subtle driver-only work/microphone indicators. */
 .driver-idle{background:#eceeeb}.driver-ready{background:#3caa66}.driver-listening{background:#d5b74c;animation:driver-listen-pulse 2s ease-in-out infinite}
+.driver-armed{background:#3caa66;animation:driver-listen-pulse 1.4s ease-in-out infinite}
 :root[data-driver-state="ready"]{--hour-mark-color:#3caa66}
+:root[data-driver-state="armed"]{--hour-mark-color:#3caa66}
+:root[data-driver-state="armed"] .hours .face-content > span::after{animation:driver-listen-pulse 1.4s ease-in-out infinite}
 :root[data-driver-state="listening"]{--hour-mark-color:#d5b74c}
 :root[data-driver-state="listening"] .hours .face-content > span::after{animation:driver-listen-pulse 2s ease-in-out infinite}
 @keyframes driver-listen-pulse{50%{opacity:.35}}
-@media(prefers-reduced-motion:reduce){.driver-listening,:root[data-driver-state="listening"] .hours .face-content > span::after{animation:none}}
+@media(prefers-reduced-motion:reduce){.driver-listening,.driver-armed,:root[data-driver-state="listening"] .hours .face-content > span::after,:root[data-driver-state="armed"] .hours .face-content > span::after{animation:none}}
 
 .brightness-heading{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;min-height:36px}
 .brightness-heading .brightness-title{grid-column:2}

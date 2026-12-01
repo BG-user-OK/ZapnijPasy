@@ -1,5 +1,5 @@
-// Zapnij Pasy vGPT_2.20.2 — device-local brightness, coarse location only, no remote writes.
-import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.20.2';
+// Zapnij Pasy vGPT_2.21.0 — device-local brightness, coarse location only, no remote writes.
+import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.21.0';
 export const BRIGHTNESS_LEVELS=Object.freeze([10,20,35,50,75,100]);
 export const BRIGHTNESS_KEY='zapnij-pasy-brightness-v1';
 export const CAMERA_SKIP_KEY='zapnij-pasy-camera-skip-v1';
@@ -64,9 +64,9 @@ export class BrightnessControl{
     controls.append(bar);this.status=document.createElement('p');this.status.className='brightness-status';controls.append(this.status);
     const help=document.createElement('div');help.className='brightness-help';
     const shortcuts=document.createElement('div');shortcuts.className='brightness-shortcuts';shortcuts.setAttribute('aria-label','Ukryte przyciski');
-    for(const label of ['Lewa górna: Jasność.','Prawa górna: Pion / poziom.','Lewa dolna: Jadę sam / prezentacja.','Prawa dolna: Nasłuch / STOP.']){const line=document.createElement('p');line.textContent=label;shortcuts.append(line);}
+    for(const label of ['Lewa górna: Jasność.','Prawa górna: Pion / poziom.','Lewa dolna: Uzbrój prezentację / jadę sam.','Prawa dolna: Nasłuch / STOP.']){const line=document.createElement('p');line.textContent=label;shortcuts.append(line);}
     const legend=document.createElement('div');legend.className='brightness-legend';legend.setAttribute('aria-label','Kropki informacyjne');
-    for(const [color,label] of [['idle','Brak gotowości.'],['ready','Praca i automat gotowe.'],['listening','Pulsująca: nasłuch aktywny.']]){
+    for(const [color,label] of [['idle','Brak gotowości.'],['ready','Praca i automat gotowe.'],['armed','Zielona pulsująca: prezentacja uzbrojona.'],['listening','Żółta pulsująca: nasłuch aktywny.']]){
       const line=document.createElement('p');const dot=document.createElement('span');dot.className='brightness-key-dot driver-'+color;dot.setAttribute('aria-hidden','true');
       const text=document.createElement('span');text.textContent=label;line.append(dot,text);legend.append(line);
     }
