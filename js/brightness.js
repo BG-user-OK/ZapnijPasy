@@ -1,5 +1,5 @@
-// Zapnij Pasy vGPT_2.22.1 — device-local brightness, coarse location only, no remote writes.
-import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.22.1';
+// Zapnij Pasy vGPT_2.22.2 — device-local brightness, coarse location only, no remote writes.
+import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.22.2';
 export const BRIGHTNESS_LEVELS=Object.freeze([10,20,35,50,75,100]);
 export const BRIGHTNESS_KEY='zapnij-pasy-brightness-v1';
 export const CAMERA_SKIP_KEY='zapnij-pasy-camera-skip-v1';
@@ -55,10 +55,12 @@ export class BrightnessControl{
     const sheet=document.createElement('div');sheet.className='brightness-sheet';
     const controls=document.createElement('div');controls.className='brightness-controls';
     const heading=document.createElement('div');heading.className='brightness-heading';
+    const versionLabel=document.createElement('p');versionLabel.className='brightness-version';versionLabel.textContent=version||document.querySelector('meta[name="app-version"]')?.content||'Wersja nieznana';
     this.title=document.createElement('p');this.title.className='brightness-title';
-    this.cameraButton=document.createElement('button');this.cameraButton.type='button';this.cameraButton.className='camera-skip-toggle';this.cameraButton.textContent='⊘';this.cameraButton.setAttribute('aria-label','Pomiń kamerę');this.cameraButton.setAttribute('aria-pressed',String(this.cameraSkip));
+    const actions=document.createElement('div');actions.className='brightness-header-actions';
+    this.cameraButton=document.createElement('button');this.cameraButton.type='button';this.cameraButton.className='camera-skip-toggle';this.cameraButton.textContent='iT';this.cameraButton.setAttribute('aria-label','Pomiń kamerę');this.cameraButton.setAttribute('aria-pressed',String(this.cameraSkip));
     this.cameraButton.addEventListener('click',event=>{event.stopPropagation();this.cameraSkip=!this.cameraSkip;try{this.preferenceStorage?.setItem(CAMERA_SKIP_KEY,String(this.cameraSkip));}catch{}this.cameraButton.setAttribute('aria-pressed',String(this.cameraSkip));this.onCameraSkipChange(this.cameraSkip);});
-    heading.append(this.title,this.cameraButton);controls.append(heading);
+    heading.append(versionLabel,this.title,actions);controls.append(heading);
     const bar=document.createElement('div');bar.className='brightness-bar';bar.setAttribute('role','group');bar.setAttribute('aria-label','Poziom jasności');
     this.buttons=BRIGHTNESS_LEVELS.map(level=>{const b=document.createElement('button');b.type='button';b.className='brightness-level';b.dataset.level=String(level);b.setAttribute('aria-label','Jasność '+level+' procent');const dot=document.createElement('span');dot.className='brightness-dot';dot.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent=level+'%';b.append(dot,label);b.addEventListener('click',event=>{event.stopPropagation();this.state.choose(level);this.refresh();this.close();});bar.append(b);return b;});
     controls.append(bar);this.status=document.createElement('p');this.status.className='brightness-status';controls.append(this.status);
@@ -70,7 +72,7 @@ export class BrightnessControl{
       button.addEventListener('click',event=>{event.stopPropagation();if(!this.themeOptions.hidden){onClockThemeChange(theme);this.close();}});
       this.themeOptions.append(button);return button;
     });
-    controls.append(this.themeOptions);
+    actions.append(this.themeOptions,this.cameraButton);
     const help=document.createElement('div');help.className='brightness-help';
     const shortcuts=document.createElement('div');shortcuts.className='brightness-shortcuts';shortcuts.setAttribute('aria-label','Ukryte przyciski');
     for(const label of ['Lewa górna: Jasność.','Prawa górna: Pion / poziom.','Lewa dolna: Uzbrój prezentację / jadę sam.','Prawa dolna: Nasłuch / STOP.']){const line=document.createElement('p');line.textContent=label;shortcuts.append(line);}
@@ -80,8 +82,7 @@ export class BrightnessControl{
       const text=document.createElement('span');text.textContent=label;line.append(dot,text);legend.append(line);
     }
     help.append(shortcuts,legend);
-    const versionLabel=document.createElement('p');versionLabel.className='brightness-version';versionLabel.textContent='Wersja aplikacji: '+(version||document.querySelector('meta[name="app-version"]')?.content||'nieznana');
-    sheet.append(controls,help,versionLabel);this.panel.append(sheet);document.body.append(this.panel);
+    sheet.append(controls,help);this.panel.append(sheet);document.body.append(this.panel);
     for(const event of ['pointerdown','pointerup','pointercancel'])this.panel.addEventListener(event,e=>e.stopPropagation());
     this.panel.addEventListener('click',e=>{e.stopPropagation();if(e.target===this.panel)this.close();});
     this.onKey=e=>{if(e.key==='Escape'&&!this.panel.hidden){e.preventDefault();this.close();}};document.addEventListener('keydown',this.onKey);

@@ -1,4 +1,4 @@
-/* Zapnij Pasy vGPT_2.22.1 */
+/* Zapnij Pasy vGPT_2.22.2 */
 :root {
   color-scheme: dark;
   --page: #08090b;
@@ -213,7 +213,7 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 .brightness-title,.brightness-status{margin:0;text-align:center;font-size:14px}
 .brightness-status{min-height:20px;color:#8e969c;font-size:12px}
 .clock-theme-options[hidden]{display:none}
-.clock-theme-options{display:flex;justify-content:center;gap:8px;margin:6px 0 0}
+.clock-theme-options{display:flex;gap:6px}
 .clock-theme-button{min-height:42px;padding:4px 12px;border:1px solid #54616d;border-radius:8px;background:#23292f;color:#c0c6cc;font:600 14px system-ui;touch-action:manipulation}
 .clock-theme-button[aria-pressed="true"]{border-color:#9baebd;background:#738fa4;color:#111418}
 .clock-theme-button:focus-visible{outline:2px solid #bacbd8;outline-offset:2px}
@@ -328,7 +328,7 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 .stage[data-layout="portrait"] .music-artist{font-size:clamp(14px,3.8vw,24px);-webkit-line-clamp:1}
 .music-settings{z-index:110}.music-settings select{font:inherit;font-size:20px;background:#24272a;color:#ddd;padding:12px;border-radius:5px;margin:8px}
 
-.brightness-version{margin:14px 0 0;text-align:center;color:#a8adb1;font:14px system-ui}
+.brightness-version{margin:0;color:#a8adb1;font:12px system-ui;white-space:nowrap}
 
 /* Local candidate: subtle driver-only work/microphone indicators. */
 .driver-idle{background:#eceeeb}.driver-ready{background:#3caa66}.driver-listening{background:#d5b74c;animation:driver-listen-pulse 2s ease-in-out infinite}
@@ -341,9 +341,10 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 @keyframes driver-listen-pulse{50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.driver-listening,.driver-armed,:root[data-driver-state="listening"] .hours .face-content > span::after,:root[data-driver-state="armed"] .hours .face-content > span::after{animation:none}}
 
-.brightness-heading{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;min-height:36px}
-.brightness-heading .brightness-title{grid-column:2}
-.camera-skip-toggle{grid-column:3;justify-self:center;min-width:38px;min-height:34px;padding:3px 5px;border:2px solid #67717a;border-radius:8px;background:#23292f;color:#a8adb1;font:700 16px system-ui;touch-action:manipulation}
-.camera-skip-toggle[aria-pressed="true"]{border-color:#9baebd;background:#738fa4;color:#111418;box-shadow:0 0 0 3px #728da333}
+.brightness-heading{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);align-items:center;gap:8px;min-height:42px}
+.brightness-header-actions{display:flex;align-items:center;gap:6px;justify-self:end}
+.camera-skip-toggle{min-width:38px;min-height:42px;padding:3px 5px;border:2px solid #67717a;border-radius:8px;background:#23292f;color:#a8adb1;font:700 16px system-ui;touch-action:manipulation}
+.camera-skip-toggle[aria-pressed="true"]{border-color:#9baebd;background:#738fa4;color:#111418;box-shadow:0 0 0 3px #728da333;text-decoration:line-through;text-decoration-thickness:2px}
+@media(max-width:480px){.clock-theme-button{padding-inline:6px;font-size:12px}}
 .camera-skip-toggle:focus-visible{outline:2px solid #8a9aa6;outline-offset:3px}
 .extras-scene.is-piggy-only .extras-camera{display:none!important}
