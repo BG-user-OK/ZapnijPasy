@@ -1,8 +1,9 @@
-// Zapnij Pasy vGPT_2.22.2 — device-local brightness, coarse location only, no remote writes.
-import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.22.2';
+// Zapnij Pasy vGPT_2.22.3 — device-local brightness, coarse location only, no remote writes.
+import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.22.3';
 export const BRIGHTNESS_LEVELS=Object.freeze([10,20,35,50,75,100]);
 export const BRIGHTNESS_KEY='zapnij-pasy-brightness-v1';
 export const CAMERA_SKIP_KEY='zapnij-pasy-camera-skip-v1';
+export const CHRISTMAS_BRIGHTNESS_KEY='zapnij-pasy-christmas-brightness-v1';
 export function readCameraSkip(storage){
   try{
     const current=storage?.getItem(CAMERA_SKIP_KEY);if(current!==null&&current!==undefined)return current==='true';
@@ -73,11 +74,27 @@ export class BrightnessControl{
       this.themeOptions.append(button);return button;
     });
     actions.append(this.themeOptions,this.cameraButton);
+    this.decorationControl=document.createElement('label');
+    this.decorationControl.className='decoration-brightness';this.decorationControl.hidden=true;
+    this.decorationLevel=document.createElement('span');
+    this.decorationSlider=document.createElement('input');this.decorationSlider.type='range';
+    this.decorationSlider.min='10';this.decorationSlider.max='100';this.decorationSlider.step='5';
+    this.decorationSlider.setAttribute('aria-label','Jasność ozdób świątecznych');
+    let savedDecoration=75;
+    try {const saved=Number(storage?.getItem(CHRISTMAS_BRIGHTNESS_KEY));if(saved>=10&&saved<=100&&saved%5===0)savedDecoration=saved;}catch{}
+    this.setDecorationBrightness(savedDecoration);
+    this.decorationSlider.addEventListener('input',()=>{
+      const level=Number(this.decorationSlider.value);
+      this.setDecorationBrightness(level);
+      try {this.preferenceStorage?.setItem(CHRISTMAS_BRIGHTNESS_KEY,String(level));}catch{}
+    });
+    this.decorationControl.append(this.decorationLevel,this.decorationSlider);
+    controls.append(this.decorationControl);
     const help=document.createElement('div');help.className='brightness-help';
     const shortcuts=document.createElement('div');shortcuts.className='brightness-shortcuts';shortcuts.setAttribute('aria-label','Ukryte przyciski');
     for(const label of ['Lewa górna: Jasność.','Prawa górna: Pion / poziom.','Lewa dolna: Uzbrój prezentację / jadę sam.','Prawa dolna: Nasłuch / STOP.']){const line=document.createElement('p');line.textContent=label;shortcuts.append(line);}
     const legend=document.createElement('div');legend.className='brightness-legend';legend.setAttribute('aria-label','Kropki informacyjne');
-    for(const [color,label] of [['idle','Brak gotowości.'],['ready','Praca i automat gotowe.'],['armed','Zielona pulsująca: prezentacja uzbrojona.'],['listening','Żółta pulsująca: nasłuch aktywny.']]){
+    for(const [color,label] of [['idle','Brak potwierdzonej pracy.'],['ready','Praca wg ostatniego stanu Tarczy.'],['armed','Zielona pulsująca: prezentacja uzbrojona.'],['listening','Żółta pulsująca: nasłuch aktywny.']]){
       const line=document.createElement('p');const dot=document.createElement('span');dot.className='brightness-key-dot driver-'+color;dot.setAttribute('aria-hidden','true');
       const text=document.createElement('span');text.textContent=label;line.append(dot,text);legend.append(line);
     }
@@ -90,7 +107,13 @@ export class BrightnessControl{
   }
   setClockTheme(theme,visible){
     this.themeOptions.hidden=!visible;
+    this.decorationControl.hidden=!visible||theme!=='christmas';
     for(const button of this.themeButtons)button.setAttribute('aria-pressed',String(button.dataset.theme===theme));
+  }
+  setDecorationBrightness(level){
+    this.decorationSlider.value=String(level);
+    this.decorationLevel.textContent='Ozdoby '+level+'%';
+    this.document.documentElement.style.setProperty('--christmas-darkness',String((100-level)/100));
   }
   attach(view){
     if(!view.querySelector('.content-dimmer')){const dimmer=this.document.createElement('div');dimmer.className='content-dimmer';dimmer.setAttribute('aria-hidden','true');view.append(dimmer);}

@@ -1,22 +1,22 @@
-// Zapnij Pasy vGPT_2.22.2
-import { Flap } from './flap.js?v=vGPT_2.22.2';
-import { Clock } from './clock.js?v=vGPT_2.22.2';
-import { ViewTransition } from './view-transition.js?v=vGPT_2.22.2';
-import { SeatBeltAnimation, createSeatBeltSign } from './seat-belt-animation.js?v=vGPT_2.22.2';
-import { ConfirmationAnimation } from './confirmation-animation.js?v=vGPT_2.22.2';
-import { ExtrasAnimation } from './extras-animation.js?v=vGPT_2.22.2';
-import { ProhibitionAnimation, prohibitionGeometry } from './prohibition-animation.js?v=vGPT_2.22.2';
-import { DisplayController } from './display-controller.js?v=vGPT_2.22.2';
-import { bindHoldControl } from './hold-control.js?v=vGPT_2.22.2';
-import { startUpdates } from './updates.js?v=vGPT_2.22.2';
-import { BrightnessControl } from './brightness.js?v=vGPT_2.22.2';
-import { DisplayLayout, layoutGeometry, christmasClockGeometry } from './display-layout.js?v=vGPT_2.22.2';
-import { DateFlap } from './date-flap.js?v=vGPT_2.22.2';
-import { SceneBlackout } from './scene-blackout.js?v=vGPT_2.22.2';
-import { MusicSlide } from './music-slide.js?v=vGPT_2.22.2';
-import { ChristmasDecorations } from './christmas-decorations.js?v=vGPT_2.22.2';
+// Zapnij Pasy vGPT_2.22.3
+import { Flap } from './flap.js?v=vGPT_2.22.3';
+import { Clock } from './clock.js?v=vGPT_2.22.3';
+import { ViewTransition } from './view-transition.js?v=vGPT_2.22.3';
+import { SeatBeltAnimation, createSeatBeltSign } from './seat-belt-animation.js?v=vGPT_2.22.3';
+import { ConfirmationAnimation } from './confirmation-animation.js?v=vGPT_2.22.3';
+import { ExtrasAnimation } from './extras-animation.js?v=vGPT_2.22.3';
+import { ProhibitionAnimation, prohibitionGeometry } from './prohibition-animation.js?v=vGPT_2.22.3';
+import { DisplayController } from './display-controller.js?v=vGPT_2.22.3';
+import { bindHoldControl } from './hold-control.js?v=vGPT_2.22.3';
+import { startUpdates } from './updates.js?v=vGPT_2.22.3';
+import { BrightnessControl } from './brightness.js?v=vGPT_2.22.3';
+import { DisplayLayout, layoutGeometry, christmasClockGeometry } from './display-layout.js?v=vGPT_2.22.3';
+import { DateFlap } from './date-flap.js?v=vGPT_2.22.3';
+import { SceneBlackout } from './scene-blackout.js?v=vGPT_2.22.3';
+import { MusicSlide } from './music-slide.js?v=vGPT_2.22.3';
+import { ChristmasDecorations } from './christmas-decorations.js?v=vGPT_2.22.3';
 
-const APP_VERSION='vGPT_2.22.2';
+const APP_VERSION='vGPT_2.22.3';
 const stage = document.querySelector('.stage');
 const root = stage.querySelector('.clock');
 const signs = stage.querySelector('.signs');
@@ -256,7 +256,7 @@ controller = new DisplayController({continuous:()=>layout.portrait,cameraEnabled
 music=new MusicSlide({onMode:action=>{
   if(remote?.workAllowed!==true)return;
   if(controller.state.kind.startsWith('PASSENGER'))return;
-  if(action==='SOLO'){if(remote)remote.cancelPresentation();else controller.enterClockOnly();}
+  if(action==='SOLO'){if(remote)remote.cancelPresentation({localNow:true});else controller.enterClockOnly();}
   else if(remote)remote.startPresentation();else controller.beginPresentation();
 },eligible:()=>started&&!layout.portrait&&!controller.suspended&&!remote?.listening?.active&&!controller.state.kind.startsWith('PASSENGER')});
 brightness.attach(music.view);
@@ -337,7 +337,7 @@ async function loadRemote({show=false}={}) {
   if(remote){if(show)remote.show();return remote;}
   if(!remoteLoading)remoteLoading=(async()=>{
     const [{RemoteDisplay},response]=await Promise.all([
-      import('./remote/display.bundle.js?v=vGPT_2.22.2'),fetch('./firebase-config.json')
+      import('./remote/display.bundle.js?v=vGPT_2.22.3'),fetch('./firebase-config.json')
     ]);
     if(!response.ok)throw new Error('Remote configuration unavailable');
     const {config}=await response.json();

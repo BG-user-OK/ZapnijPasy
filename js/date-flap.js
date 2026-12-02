@@ -1,4 +1,4 @@
-import {Flap} from './flap.js?v=vGPT_2.22.2';
+import {Flap} from './flap.js?v=vGPT_2.22.3';
 const DAYS=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
 const MONTHS=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
 export function polishDate(date=new Date()){

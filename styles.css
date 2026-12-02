@@ -1,4 +1,4 @@
-/* Zapnij Pasy vGPT_2.22.2 */
+/* Zapnij Pasy vGPT_2.22.3 */
 :root {
   color-scheme: dark;
   --page: #08090b;
@@ -172,6 +172,7 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 
 /* Dim the rendered content, including cloned flap faces, without flattening its 3D ancestors. */
 .content-dimmer{position:absolute;inset:0;background:#000;opacity:var(--content-darkness,0);z-index:8;pointer-events:none}
+.christmas-decoration > .content-dimmer{opacity:var(--christmas-darkness,.25)}
 .signs[data-content="belts"]:not([data-alarm-bright="false"]) > .content-dimmer{opacity:0}
 .brightness-toggle{position:absolute;z-index:31;left:0;top:0;width:50%;height:50%;margin:0;padding:0;border:0;background:transparent;color:transparent;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-touch-callout:none;cursor:pointer}
 .brightness-toggle:focus{outline:none}
@@ -217,6 +218,9 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 .clock-theme-button{min-height:42px;padding:4px 12px;border:1px solid #54616d;border-radius:8px;background:#23292f;color:#c0c6cc;font:600 14px system-ui;touch-action:manipulation}
 .clock-theme-button[aria-pressed="true"]{border-color:#9baebd;background:#738fa4;color:#111418}
 .clock-theme-button:focus-visible{outline:2px solid #bacbd8;outline-offset:2px}
+.decoration-brightness[hidden]{display:none}
+.decoration-brightness{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 0;font:14px system-ui}
+.decoration-brightness input{width:min(190px,42%);height:32px;margin:0;accent-color:#8fadc4}
 .brightness-bar{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));isolation:isolate;margin:8px 0}
 .brightness-bar::before{content:"";position:absolute;left:8.333%;right:8.333%;top:27px;height:12px;border-radius:8px;background:#41484f;z-index:-1}
 .brightness-level{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-width:0;min-height:96px;padding:8px 0;border:0;border-radius:8px;background:transparent;color:#a8adb1;font:16px system-ui;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
