@@ -1,21 +1,22 @@
-// Zapnij Pasy vGPT_2.21.0
-import { Flap } from './flap.js?v=vGPT_2.21.0';
-import { Clock } from './clock.js?v=vGPT_2.21.0';
-import { ViewTransition } from './view-transition.js?v=vGPT_2.21.0';
-import { SeatBeltAnimation, createSeatBeltSign } from './seat-belt-animation.js?v=vGPT_2.21.0';
-import { ConfirmationAnimation } from './confirmation-animation.js?v=vGPT_2.21.0';
-import { ExtrasAnimation } from './extras-animation.js?v=vGPT_2.21.0';
-import { ProhibitionAnimation, prohibitionGeometry } from './prohibition-animation.js?v=vGPT_2.21.0';
-import { DisplayController } from './display-controller.js?v=vGPT_2.21.0';
-import { bindHoldControl } from './hold-control.js?v=vGPT_2.21.0';
-import { startUpdates } from './updates.js?v=vGPT_2.21.0';
-import { BrightnessControl } from './brightness.js?v=vGPT_2.21.0';
-import { DisplayLayout, layoutGeometry } from './display-layout.js?v=vGPT_2.21.0';
-import { DateFlap } from './date-flap.js?v=vGPT_2.21.0';
-import { SceneBlackout } from './scene-blackout.js?v=vGPT_2.21.0';
-import { MusicSlide } from './music-slide.js?v=vGPT_2.21.0';
+// Zapnij Pasy vGPT_2.22.1
+import { Flap } from './flap.js?v=vGPT_2.22.1';
+import { Clock } from './clock.js?v=vGPT_2.22.1';
+import { ViewTransition } from './view-transition.js?v=vGPT_2.22.1';
+import { SeatBeltAnimation, createSeatBeltSign } from './seat-belt-animation.js?v=vGPT_2.22.1';
+import { ConfirmationAnimation } from './confirmation-animation.js?v=vGPT_2.22.1';
+import { ExtrasAnimation } from './extras-animation.js?v=vGPT_2.22.1';
+import { ProhibitionAnimation, prohibitionGeometry } from './prohibition-animation.js?v=vGPT_2.22.1';
+import { DisplayController } from './display-controller.js?v=vGPT_2.22.1';
+import { bindHoldControl } from './hold-control.js?v=vGPT_2.22.1';
+import { startUpdates } from './updates.js?v=vGPT_2.22.1';
+import { BrightnessControl } from './brightness.js?v=vGPT_2.22.1';
+import { DisplayLayout, layoutGeometry, christmasClockGeometry } from './display-layout.js?v=vGPT_2.22.1';
+import { DateFlap } from './date-flap.js?v=vGPT_2.22.1';
+import { SceneBlackout } from './scene-blackout.js?v=vGPT_2.22.1';
+import { MusicSlide } from './music-slide.js?v=vGPT_2.22.1';
+import { ChristmasDecorations } from './christmas-decorations.js?v=vGPT_2.22.1';
 
-const APP_VERSION='vGPT_2.21.0';
+const APP_VERSION='vGPT_2.22.1';
 const stage = document.querySelector('.stage');
 const root = stage.querySelector('.clock');
 const signs = stage.querySelector('.signs');
@@ -25,11 +26,13 @@ const layoutToggle = stage.querySelector('.layout-toggle');
 const clockOnlyToggle = stage.querySelector('.clock-only-toggle');
 let layoutStorage=null;try{layoutStorage=window.localStorage;}catch{/* Device-local preference is optional. */}
 const layout = new DisplayLayout({stage,clock:root,signs,document,storage:layoutStorage});
-const brightness = new BrightnessControl({version:APP_VERSION,onCameraSkipChange:()=>controller?.extrasPreferenceChanged()});
+const brightness = new BrightnessControl({version:APP_VERSION,onCameraSkipChange:()=>controller?.extrasPreferenceChanged(),onClockThemeChange:selectClockTheme});
 brightness.attach(root);
 brightness.attach(signs);
 const modules = Array.from(root.querySelectorAll('.digit'), element => new Flap(element));
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const decorations = new ChristmasDecorations(stage,root,()=>reducedMotion.matches);
+brightness.attach(decorations.layer);
 const dateFlap = new DateFlap(layout.blank,{reducedMotion:()=>reducedMotion.matches});
 brightness.attach(layout.blank);
 const blackout = new SceneBlackout(stage,{reducedMotion:()=>reducedMotion.matches});
@@ -49,18 +52,59 @@ let interrupting = false;
 let started = false;
 let checkForUpdates = () => {};
 let visualRevision=0;
+let viewportWidth=0,viewportHeight=0;
+
+function updateClockTheme(){
+  const effective=layout.effectiveClockTheme(viewportWidth,viewportHeight,!started||controller?.clockOnly!==false);
+  const fadingOut=effective==='normal' && decorations.visible && layout.allowsClockTheme(viewportWidth,viewportHeight);
+  if(!fadingOut && root.dataset.clockTheme!==effective){
+    modules.forEach(module=>module.finish());
+    root.dataset.clockTheme=effective;
+  }
+  brightness.setClockTheme(layout.clockTheme,layout.allowsClockTheme(viewportWidth,viewportHeight));
+}
+
+function showChristmasClock(){
+  if(!started||document.hidden||suspended||controller.suspended||controller.clockOnly||transition.busy)return;
+  const {kind}=controller.state;
+  if((kind.startsWith('CLOCK')||kind==='NORMAL_RESUMING') && layout.clockTheme==='christmas' &&
+    root.dataset.clockTheme==='christmas' && stage.dataset.mode==='clock' &&
+    (currentView==='clock'||currentView==='solo'))decorations.show();
+}
+
+async function selectClockTheme(theme){
+  layout.setClockTheme(theme);
+  if(theme==='normal'){
+    const fade=decorations.hide(true);
+    if(fade)await fade;
+  }
+  updateClockTheme();
+  showChristmasClock();
+}
 
 function fitViewport() {
   if (transition?.busy) transition.finish();
   const viewport = window.visualViewport;
   const width = viewport ? viewport.width : window.innerWidth;
   const height = viewport ? viewport.height : window.innerHeight;
+  viewportWidth=width;viewportHeight=height;
   Object.assign(stage.style, {width:width+'px',height:height+'px',left:(viewport ? viewport.offsetLeft : 0)+'px',top:(viewport ? viewport.offsetTop : 0)+'px'});
   const style = getComputedStyle(root);
-  const {gap,cardHeight,digitSize,signSize}=layoutGeometry(width,height,layout.portrait,{top:parseFloat(style.paddingTop),bottom:parseFloat(style.paddingBottom),left:parseFloat(style.paddingLeft),right:parseFloat(style.paddingRight)});
+  const padding={top:parseFloat(style.paddingTop),bottom:parseFloat(style.paddingBottom),left:parseFloat(style.paddingLeft),right:parseFloat(style.paddingRight)};
+  const geometry=layoutGeometry(width,height,layout.portrait,padding);
+  const {gap,cardHeight,digitSize,signSize}=geometry;
   stage.style.setProperty('--gap', gap+'px');
   stage.style.setProperty('--card-height',cardHeight+'px');
   stage.style.setProperty('--digit-size',digitSize+'px');
+  const christmas=christmasClockGeometry(geometry);
+  for(const [name,value] of [['module-width',christmas.moduleWidth],['gap',christmas.gap],['card-height',christmas.cardHeight],['digit-size',christmas.digitSize]]){
+    stage.style.setProperty('--christmas-'+name,value+'px');
+  }
+  stage.style.setProperty('--christmas-decoration-left',Math.max(0,width-padding.right-2*christmas.moduleWidth-christmas.gap)+'px');
+  stage.style.setProperty('--christmas-decoration-top',Math.max(0,height-padding.bottom-christmas.cardHeight)+'px');
+  if(!layout.allowsClockTheme(width,height))decorations.hide();
+  updateClockTheme();
+  showChristmasClock();
   const signStyle=getComputedStyle(signs);
   const landscapeSize=prohibitionGeometry({width,height,size:Math.min(width,height),left:parseFloat(signStyle.paddingLeft)||0,right:parseFloat(signStyle.paddingRight)||0,top:parseFloat(signStyle.paddingTop)||0,bottom:parseFloat(signStyle.paddingBottom)||0,gap:parseFloat(signStyle.columnGap)||6}).size;
   stage.style.setProperty('--sign-size',(layout.portrait?signSize:Math.floor(landscapeSize))+'px');
@@ -151,15 +195,24 @@ controller = new DisplayController({continuous:()=>layout.portrait,cameraEnabled
   dimBelts:bright=>{signs.dataset.alarmBright=String(bright);},
   async fadeToBlack({animate}){
     brightness.close();const revision=++visualRevision;
+    const fade=decorations.hide(animate);
+    if(fade)await fade;
+    if(revision!==visualRevision)return false;
     const completed=await blackout.play({animate});
     if(revision!==visualRevision||!completed)return false;
     transition.show('signs',{animate:false,force:true,prepare:()=>{renderGraphic('black');dateFlap.hide();}});
-    currentView='black';blackout.clear();return true;
+    currentView='black';blackout.clear();updateClockTheme();return true;
   },
   async show(view,{animate}) {
     if(view==='belts')brightness.close();
     const revision=++visualRevision;
     const target = view==='clock'||view==='solo' ? 'clock' : 'signs';
+    if(target==='signs'){
+      const fade=decorations.hide(animate&&(view==='rules'||view==='extras'));
+      if(fade)await fade;
+      if(revision!==visualRevision)return;
+    } else if(controller.clockOnly)decorations.hide();
+    updateClockTheme();
     const rollingEntry=view==='rules'&&animate;
     const mechanical=animate&&view!=='rules'&&!(layout.portrait&&(currentView==='rules'||view==='solo'));
     const changed = currentView!==view || view==='solo' || (view==='belts'&&!!signs.querySelector('.confirmation-blackout'));
@@ -179,6 +232,7 @@ controller = new DisplayController({continuous:()=>layout.portrait,cameraEnabled
     };
     await reveal();
     if(revision!==visualRevision)return;
+    if(target==='clock')showChristmasClock();
     if(view==='clock'&&currentView==='clock'){
       confirmation.cancel();
       if(!document.hidden&&!suspended&&!interrupting)clock.start();
@@ -209,12 +263,14 @@ brightness.attach(music.view);
 function updateClockOnlyControl(value){
   clockOnlyToggle.setAttribute('aria-pressed',String(value));
   clockOnlyToggle.setAttribute('aria-label',value?'Uzbrój prezentację na następne ruszenie':'Jadę sam — tylko zegar');
+  updateClockTheme();
 }
 updateClockOnlyControl(controller.clockOnly);
 function suspend() {
   brightness.suspend();
   remote?.suspend();
   suspended = true;
+  decorations.hide();
   controller.suspend();
   cancelVisuals(false);
 }
@@ -249,7 +305,7 @@ window.addEventListener('pageshow',resume);
 window.addEventListener('pagehide',suspend);
 window.addEventListener('focus',resume);
 document.addEventListener('visibilitychange',()=>document.hidden ? suspend() : resume());
-reducedMotion.addEventListener('change',()=>{extras.updateMotion();prohibitions.updateMotion();if(reducedMotion.matches){modules.forEach(module=>module.finish());dateFlap.cancel();blackout.finish(true);transition.finish();if(signs.classList.contains('is-inserting')||signs.classList.contains('is-retracting'))buckle.stop(signs.classList.contains('is-inserting'));}});
+reducedMotion.addEventListener('change',()=>{decorations.hide();extras.updateMotion();prohibitions.updateMotion();if(reducedMotion.matches){modules.forEach(module=>module.finish());dateFlap.cancel();blackout.finish(true);transition.finish();if(signs.classList.contains('is-inserting')||signs.classList.contains('is-retracting'))buckle.stop(signs.classList.contains('is-inserting'));}showChristmasClock();});
 fitViewport();
 clock.start();
 if(document.hidden)brightness.suspend();else brightness.requestLocation();
@@ -272,7 +328,7 @@ Promise.all(requiredAssets.map(name=>new Promise((resolve,reject)=>{
   try{if(localStorage.getItem('zapnij-pasy-remote-pair-v1')||/^#supervisor-invite=/.test(location.hash))loadRemote();}catch{/* Local clock remains available. */}
 }).catch(error=>console.warn(error.message));
 checkForUpdates = startUpdates({
-  isBusy:()=>transition.busy || blackout.busy || dateFlap.busy || modules.some(module=>module.pending!==undefined),
+  isBusy:()=>transition.busy || blackout.busy || dateFlap.busy || decorations.leaving || modules.some(module=>module.pending!==undefined),
   deferReload:()=>!controller.safeToReload || !brightness.panel.hidden,
   beforeReload:()=>{try{sessionStorage.setItem(UPDATE_STATE,JSON.stringify(controller.snapshot()));}catch{} suspend();}
 }) || (()=>{});
@@ -281,7 +337,7 @@ async function loadRemote({show=false}={}) {
   if(remote){if(show)remote.show();return remote;}
   if(!remoteLoading)remoteLoading=(async()=>{
     const [{RemoteDisplay},response]=await Promise.all([
-      import('./remote/display.bundle.js?v=vGPT_2.21.0'),fetch('./firebase-config.json')
+      import('./remote/display.bundle.js?v=vGPT_2.22.1'),fetch('./firebase-config.json')
     ]);
     if(!response.ok)throw new Error('Remote configuration unavailable');
     const {config}=await response.json();

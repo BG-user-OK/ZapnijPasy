@@ -1,4 +1,4 @@
-/* Zapnij Pasy vGPT_2.21.0 */
+/* Zapnij Pasy vGPT_2.22.1 */
 :root {
   color-scheme: dark;
   --page: #08090b;
@@ -12,6 +12,17 @@
 * { box-sizing: border-box; }
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--page); }
 body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; }
+.christmas-decoration {
+  position:absolute; inset:0; width:100%; height:100%;
+  pointer-events:none; opacity:0;
+  transition:opacity var(--decoration-fade-out) ease-in;
+  clip-path:polygon(0 0,100% 0,100% var(--christmas-decoration-top),var(--christmas-decoration-left) var(--christmas-decoration-top),var(--christmas-decoration-left) 100%,0 100%);
+  mix-blend-mode:screen;
+}
+.christmas-decoration > img { display:block; width:100%; height:100%; object-fit:fill; }
+.christmas-decoration[data-visible="true"] { opacity:1; transition:opacity 650ms ease-out; }
+.christmas-decoration[hidden],.stage[data-mode="signs"] > .christmas-decoration,.stage[data-layout="portrait"] > .christmas-decoration { display:none; }
+@media (prefers-reduced-motion:reduce) { .christmas-decoration,.christmas-decoration[data-visible="true"] { transition:none; } }
 .clock {
   position: absolute;
   left: 0; top: 0;
@@ -21,6 +32,18 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
   grid-template-columns: minmax(0,1fr) minmax(0,1fr);
   align-items: center;
   gap: var(--gap);
+}
+.clock[data-clock-theme="christmas"] {
+  --card-height:var(--christmas-card-height);
+  --digit-size:var(--christmas-digit-size);
+  --gap:var(--christmas-gap);
+  grid-template-columns:repeat(2,minmax(0,var(--christmas-module-width)));
+  justify-content:end;
+  align-content:end;
+}
+.clock[data-clock-theme="christmas"] > .digit {
+  -webkit-clip-path:inset(0 round var(--radius));
+  clip-path:inset(0 round var(--radius));
 }
 .digit {
   position: relative;
@@ -189,6 +212,11 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 .brightness-key-dot{display:inline-block;flex:0 0 9px;width:9px;height:9px;border-radius:50%;opacity:.7}
 .brightness-title,.brightness-status{margin:0;text-align:center;font-size:14px}
 .brightness-status{min-height:20px;color:#8e969c;font-size:12px}
+.clock-theme-options[hidden]{display:none}
+.clock-theme-options{display:flex;justify-content:center;gap:8px;margin:6px 0 0}
+.clock-theme-button{min-height:42px;padding:4px 12px;border:1px solid #54616d;border-radius:8px;background:#23292f;color:#c0c6cc;font:600 14px system-ui;touch-action:manipulation}
+.clock-theme-button[aria-pressed="true"]{border-color:#9baebd;background:#738fa4;color:#111418}
+.clock-theme-button:focus-visible{outline:2px solid #bacbd8;outline-offset:2px}
 .brightness-bar{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));isolation:isolate;margin:8px 0}
 .brightness-bar::before{content:"";position:absolute;left:8.333%;right:8.333%;top:27px;height:12px;border-radius:8px;background:#41484f;z-index:-1}
 .brightness-level{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-width:0;min-height:96px;padding:8px 0;border:0;border-radius:8px;background:transparent;color:#a8adb1;font:16px system-ui;touch-action:manipulation;-webkit-tap-highlight-color:transparent}

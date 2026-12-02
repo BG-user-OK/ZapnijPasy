@@ -1,5 +1,5 @@
-// Zapnij Pasy vGPT_2.21.0 — device-local brightness, coarse location only, no remote writes.
-import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.21.0';
+// Zapnij Pasy vGPT_2.22.1 — device-local brightness, coarse location only, no remote writes.
+import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.22.1';
 export const BRIGHTNESS_LEVELS=Object.freeze([10,20,35,50,75,100]);
 export const BRIGHTNESS_KEY='zapnij-pasy-brightness-v1';
 export const CAMERA_SKIP_KEY='zapnij-pasy-camera-skip-v1';
@@ -45,7 +45,7 @@ export class BrightnessState{
   }
 }
 export class BrightnessControl{
-  constructor({document=globalThis.document,window=globalThis.window,storage,geolocation,now=Date.now,schedule=(fn,delay)=>window.setTimeout(fn,delay),cancel=id=>window.clearTimeout(id),state,version,onCameraSkipChange=()=>{}}={}){
+  constructor({document=globalThis.document,window=globalThis.window,storage,geolocation,now=Date.now,schedule=(fn,delay)=>window.setTimeout(fn,delay),cancel=id=>window.clearTimeout(id),state,version,onCameraSkipChange=()=>{},onClockThemeChange=()=>{}}={}){
     this.document=document;this.window=window;this.now=now;this.schedule=schedule;this.cancel=cancel;
     if(storage===undefined){try{storage=window.localStorage;}catch{storage=null;}}
     this.cameraSkip=readCameraSkip(storage);this.onCameraSkipChange=onCameraSkipChange;this.preferenceStorage=storage;
@@ -62,6 +62,15 @@ export class BrightnessControl{
     const bar=document.createElement('div');bar.className='brightness-bar';bar.setAttribute('role','group');bar.setAttribute('aria-label','Poziom jasności');
     this.buttons=BRIGHTNESS_LEVELS.map(level=>{const b=document.createElement('button');b.type='button';b.className='brightness-level';b.dataset.level=String(level);b.setAttribute('aria-label','Jasność '+level+' procent');const dot=document.createElement('span');dot.className='brightness-dot';dot.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent=level+'%';b.append(dot,label);b.addEventListener('click',event=>{event.stopPropagation();this.state.choose(level);this.refresh();this.close();});bar.append(b);return b;});
     controls.append(bar);this.status=document.createElement('p');this.status.className='brightness-status';controls.append(this.status);
+    this.themeOptions=document.createElement('div');this.themeOptions.className='clock-theme-options';this.themeOptions.hidden=true;
+    this.themeOptions.setAttribute('role','group');this.themeOptions.setAttribute('aria-label','Wygląd zegara z klientem');
+    this.themeButtons=[['normal','v.Normal'],['christmas','v.Christmas']].map(([theme,label])=>{
+      const button=document.createElement('button');button.type='button';button.className='clock-theme-button';
+      button.textContent=label;button.dataset.theme=theme;button.setAttribute('aria-pressed',String(theme==='normal'));
+      button.addEventListener('click',event=>{event.stopPropagation();if(!this.themeOptions.hidden){onClockThemeChange(theme);this.close();}});
+      this.themeOptions.append(button);return button;
+    });
+    controls.append(this.themeOptions);
     const help=document.createElement('div');help.className='brightness-help';
     const shortcuts=document.createElement('div');shortcuts.className='brightness-shortcuts';shortcuts.setAttribute('aria-label','Ukryte przyciski');
     for(const label of ['Lewa górna: Jasność.','Prawa górna: Pion / poziom.','Lewa dolna: Uzbrój prezentację / jadę sam.','Prawa dolna: Nasłuch / STOP.']){const line=document.createElement('p');line.textContent=label;shortcuts.append(line);}
@@ -77,6 +86,10 @@ export class BrightnessControl{
     this.panel.addEventListener('click',e=>{e.stopPropagation();if(e.target===this.panel)this.close();});
     this.onKey=e=>{if(e.key==='Escape'&&!this.panel.hidden){e.preventDefault();this.close();}};document.addEventListener('keydown',this.onKey);
     this.refresh();
+  }
+  setClockTheme(theme,visible){
+    this.themeOptions.hidden=!visible;
+    for(const button of this.themeButtons)button.setAttribute('aria-pressed',String(button.dataset.theme===theme));
   }
   attach(view){
     if(!view.querySelector('.content-dimmer')){const dimmer=this.document.createElement('div');dimmer.className='content-dimmer';dimmer.setAttribute('aria-hidden','true');view.append(dimmer);}
