@@ -1,7 +1,7 @@
-// Zapnij Pasy vGPT_2.22.3 — explicit display sequence; all durations use timestamp deadlines.
-import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.22.3';
-import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.22.3';
-import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.22.3';
+// Zapnij Pasy vGPT_2.23.0 — explicit display sequence; all durations use timestamp deadlines.
+import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.23.0';
+import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.23.0';
+import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.23.0';
 export const SOLO_CLOCK_DURATION=120000;
 export function minuteSlot(preferred,minimum,offset=54000){
   const target=Math.round((preferred-offset)/60000)*60000+offset;
@@ -16,6 +16,7 @@ export class DisplayController {
     this.cancel = cancel;
     this.state = { kind:'STOPPED' };
     this.nextPair = 0;
+    this.manualCycle = false;
     this.token = 0;
     this.timer = null;
     this.suspended = false;
@@ -60,6 +61,7 @@ export class DisplayController {
   }
   enterClockOnly({animate=true}={}){
     if(this.suspended||this.clockOnly&&this.state.kind==='CLOCK_ONLY')return false;
+    this.endManualCycle(false);
     this.setClockOnly(true);
     const token=this.enter({kind:'CLOCK_ONLY',phase:'fade'});
     this.effects.cancel();
@@ -78,9 +80,16 @@ export class DisplayController {
     if(this.suspended||!this.clockOnly)return false;
     return this.beginPresentation();
   }
-  async beginPresentation(){
-    if(!this.passengerAllowed()){this.enterClockOnly({animate:false});return false;}
+  canPresent(){return this.manualCycle||this.passengerAllowed();}
+  endManualCycle(continuing){
+    if(!this.manualCycle)return;
+    this.manualCycle=false;
+    this.effects.manualFinished?.(continuing);
+  }
+  async beginPresentation({manual=false}={}){
+    if(!manual&&!this.canPresent()){this.enterClockOnly({animate:false});return false;}
     if(this.suspended||this.state.kind.startsWith('PASSENGER'))return false;
+    if(manual)this.manualCycle=true;
     const wasSolo=this.clockOnly;this.clockOnlyLayoutPending=false;this.setClockOnly(false);this.nextPair=0;
     const token=this.enter({kind:'NORMAL_RESUMING',phase:'clock-hold',view:wasSolo?'solo':'clock'});this.effects.cancel();
     // Preserve the visible clock/date without an entrance, black fade or immediate prohibitions.
@@ -112,7 +121,7 @@ export class DisplayController {
     return this.finishClockOnly();
   }
   async restoreClock(animate = true, {allowMusic=false}={}) {
-    if(!this.passengerAllowed()){this.setClockOnly(true);return this.restoreClockOnly(animate);}
+    if(!this.canPresent()){this.setClockOnly(true);return this.restoreClockOnly(animate);}
     if(allowMusic&&!this.continuous()&&!this.clockOnly&&this.effects.music){
       const token=this.enter({kind:'MUSIC',phase:'presentation'});
       await this.effects.music({isCurrent:()=>this.valid(token),duration:()=>this.slideDuration()});
@@ -147,7 +156,7 @@ export class DisplayController {
     });
   }
   async showPair(pair,{animate=true}={}) {
-    if(!this.passengerAllowed()){this.enterClockOnly({animate:false});return false;}
+    if(!this.canPresent()){this.enterClockOnly({animate:false});return false;}
     if(this.clockOnly)return false;
     const token = this.enter({kind:'GRAPHIC_PAIR_VISIBLE', phase:'transition', pair});
     if (!await this.reveal(pair === 0 ? 'rules' : 'extras', token,animate)) return false;
@@ -171,6 +180,7 @@ export class DisplayController {
     if(this.valid(token)&&completed!==false)return this.restoreClock(true);
   }
   layoutChanged(){
+    if(this.manualCycle&&this.state.kind==='MUSIC')return;
     if(this.state.kind==='MUSIC'){this.enter({kind:'CLOCK',phase:'interrupt'});this.effects.cancel();return this.restoreClock(false);}
     if(this.clockOnly&&this.state.phase==='music'){this.invalidate();this.effects.cancel();if(!this.suspended)return this.restoreClockOnly(false);return;}
     if(this.clockOnly){if(!this.suspended&&this.state.phase==='hold')return this.restoreClockOnly(false);this.clockOnlyLayoutPending=true;return;}
@@ -182,7 +192,20 @@ export class DisplayController {
   async runExtras(token) {
     const elapsed=Math.max(0,this.now()-this.state.startedAt);
     const completed=await this.effects.extras({elapsed,duration:this.state.duration||EXTRAS_DURATION});
-    if(this.valid(token)&&completed!==false)return this.restoreClock(true,{allowMusic:true});
+    if(!this.valid(token)||completed===false)return;
+    if(!this.manualCycle)return this.restoreClock(true,{allowMusic:true});
+    return this.finishManualRound();
+  }
+  async finishManualRound(){
+    if(!this.continuous()&&this.effects.music){
+      const musicToken=this.enter({kind:'MUSIC',phase:'manual'});
+      await this.effects.music({isCurrent:()=>this.valid(musicToken),duration:()=>this.slideDuration()});
+      if(!this.valid(musicToken))return;
+    }
+    const continuing=this.effects.manualContinue?.()??this.passengerAllowed();
+    this.endManualCycle(continuing);
+    if(!continuing)return this.enterClockOnly();
+    return this.restoreClock(true);
   }
   tap() {
     if (this.suspended) return false;
@@ -193,11 +216,13 @@ export class DisplayController {
     else this.startPassenger();
     return true;
   }
-  startPassenger({animate = true} = {}) {
-    if(!this.passengerAllowed()){this.enterClockOnly({animate:false});return false;}
+  startPassenger({animate = true,manual=false} = {}) {
+    if(!manual&&!this.canPresent()){this.enterClockOnly({animate:false});return false;}
+    if(manual)this.manualCycle=true;
+    if(this.manualCycle&&this.state.kind==='GRAPHIC_PAIR_VISIBLE')this.nextPair=this.state.pair;
     this.effects.dimBelts?.(true);this.clockOnlyLayoutPending=false;this.setClockOnly(false);
     this.enter({kind:'PASSENGER', phase:'interrupt'});
-    this.nextPair = 0;
+    if(!this.manualCycle)this.nextPair=0;
     this.effects.cancel();
     return this.passengerOne(animate);
   }
@@ -225,7 +250,7 @@ export class DisplayController {
     if(this.valid(token))this.passengerOpen(token);
   }
   confirmPassenger({startedAt=this.now(),recover=false} = {}) {
-    if(!this.passengerAllowed()){this.enterClockOnly({animate:false});return false;}
+    if(!this.canPresent()){this.enterClockOnly({animate:false});return false;}
     if(this.state.kind==='PASSENGER_CONFIRMED_WAIT')return;
     this.effects.dimBelts?.(false);
     const token=this.enter({kind:'PASSENGER_CONFIRMED_WAIT',confirmedAt:startedAt});
@@ -259,7 +284,7 @@ export class DisplayController {
   async resume() {
     if (!this.suspended) return;
     this.suspended = false;
-    if(!this.passengerAllowed())this.setClockOnly(true);
+    if(!this.canPresent())this.setClockOnly(true);
     if(this.clockOnly)return this.restoreClockOnly(false);
     const saved = {...this.state};
     if (saved.kind === 'PASSENGER') return this.startPassenger({animate:false});
@@ -280,6 +305,8 @@ export class DisplayController {
       if(!await this.reveal('extras',token,false))return;
       return this.runExtras(token);
     }
+    if(this.manualCycle&&saved.kind==='MUSIC')return this.finishManualRound();
+    if(this.manualCycle&&saved.kind==='GRAPHIC_PAIR_VISIBLE'&&(saved.phase==='transition'||saved.pair===1))return this.showPair(saved.pair,{animate:false});
     if(saved.kind==='GRAPHIC_PAIR_VISIBLE'&&saved.phase==='exit'&&saved.deadline>this.now()){
       const token=this.enter(saved);if(!await this.reveal('rules',token,false))return;
       return this.departRules({startedAt:saved.startedAt});
@@ -299,5 +326,5 @@ export class DisplayController {
     return this.restoreClock(false);
   }
   snapshot() { return {nextPair:this.nextPair}; }
-  get safeToReload() { return !this.suspended && (this.state.kind==='CLOCK_ONLY'&&this.state.phase==='hold'||this.state.kind === 'CLOCK_WAITING_FOR_MINUTE'||(this.continuous()&&this.state.kind==='GRAPHIC_PAIR_VISIBLE'&&this.state.pair===0&&this.state.phase==='hold')); }
+  get safeToReload() { return !this.manualCycle&&!this.suspended && (this.state.kind==='CLOCK_ONLY'&&this.state.phase==='hold'||this.state.kind === 'CLOCK_WAITING_FOR_MINUTE'||(this.continuous()&&this.state.kind==='GRAPHIC_PAIR_VISIBLE'&&this.state.pair===0&&this.state.phase==='hold')); }
 }

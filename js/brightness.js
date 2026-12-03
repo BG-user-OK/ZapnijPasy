@@ -1,16 +1,16 @@
-// Zapnij Pasy vGPT_2.22.3 — device-local brightness, coarse location only, no remote writes.
-import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.22.3';
+// Zapnij Pasy vGPT_2.23.0 — device-local brightness, coarse location only, no remote writes.
+import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.23.0';
 export const BRIGHTNESS_LEVELS=Object.freeze([10,20,35,50,75,100]);
 export const BRIGHTNESS_KEY='zapnij-pasy-brightness-v1';
 export const CAMERA_SKIP_KEY='zapnij-pasy-camera-skip-v1';
 export const CHRISTMAS_BRIGHTNESS_KEY='zapnij-pasy-christmas-brightness-v1';
 export function readCameraSkip(storage){
   try{
-    const current=storage?.getItem(CAMERA_SKIP_KEY);if(current!==null&&current!==undefined)return current==='true';
+    const current=storage?.getItem(CAMERA_SKIP_KEY);if(current!==null&&current!==undefined)return current!=='true';
     const legacy='zapnij-pasy-'+String.fromCharCode(105,116,97,120,105)+'-v1';
     const saved=storage?.getItem(legacy);if(saved!==null&&saved!==undefined)storage?.setItem(CAMERA_SKIP_KEY,saved==='true'?'true':'false');
-    return saved==='true';
-  }catch{return false;}
+    return saved!=='true';
+  }catch{return true;}
 }
 const GPS_INTERVAL=600000,LOCATION_AGE=86400000;
 export class BrightnessState{
@@ -59,8 +59,8 @@ export class BrightnessControl{
     const versionLabel=document.createElement('p');versionLabel.className='brightness-version';versionLabel.textContent=version||document.querySelector('meta[name="app-version"]')?.content||'Wersja nieznana';
     this.title=document.createElement('p');this.title.className='brightness-title';
     const actions=document.createElement('div');actions.className='brightness-header-actions';
-    this.cameraButton=document.createElement('button');this.cameraButton.type='button';this.cameraButton.className='camera-skip-toggle';this.cameraButton.textContent='iT';this.cameraButton.setAttribute('aria-label','Pomiń kamerę');this.cameraButton.setAttribute('aria-pressed',String(this.cameraSkip));
-    this.cameraButton.addEventListener('click',event=>{event.stopPropagation();this.cameraSkip=!this.cameraSkip;try{this.preferenceStorage?.setItem(CAMERA_SKIP_KEY,String(this.cameraSkip));}catch{}this.cameraButton.setAttribute('aria-pressed',String(this.cameraSkip));this.onCameraSkipChange(this.cameraSkip);});
+    this.cameraButton=document.createElement('button');this.cameraButton.type='button';this.cameraButton.className='camera-skip-toggle';this.cameraButton.textContent='iT';this.updateCameraButton();
+    this.cameraButton.addEventListener('click',event=>{event.stopPropagation();this.cameraSkip=!this.cameraSkip;try{this.preferenceStorage?.setItem(CAMERA_SKIP_KEY,String(!this.cameraSkip));}catch{}this.updateCameraButton();this.onCameraSkipChange(this.cameraSkip);});
     heading.append(versionLabel,this.title,actions);controls.append(heading);
     const bar=document.createElement('div');bar.className='brightness-bar';bar.setAttribute('role','group');bar.setAttribute('aria-label','Poziom jasności');
     this.buttons=BRIGHTNESS_LEVELS.map(level=>{const b=document.createElement('button');b.type='button';b.className='brightness-level';b.dataset.level=String(level);b.setAttribute('aria-label','Jasność '+level+' procent');const dot=document.createElement('span');dot.className='brightness-dot';dot.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent=level+'%';b.append(dot,label);b.addEventListener('click',event=>{event.stopPropagation();this.state.choose(level);this.refresh();this.close();});bar.append(b);return b;});
@@ -109,6 +109,11 @@ export class BrightnessControl{
     this.themeOptions.hidden=!visible;
     this.decorationControl.hidden=!visible||theme!=='christmas';
     for(const button of this.themeButtons)button.setAttribute('aria-pressed',String(button.dataset.theme===theme));
+  }
+  updateCameraButton(){
+    this.cameraButton.setAttribute('aria-pressed',String(this.cameraSkip));
+    this.cameraButton.setAttribute('aria-label',this.cameraSkip?'iTaxi: slajd wideorejestratora pominięty':'Poza iTaxi: slajd wideorejestratora włączony');
+    this.cameraButton.dataset.crossed=String(!this.cameraSkip);
   }
   setDecorationBrightness(level){
     this.decorationSlider.value=String(level);
