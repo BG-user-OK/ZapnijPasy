@@ -1,4 +1,4 @@
-/* Zapnij Pasy vGPT_2.23.0 */
+/* Zapnij Pasy vGPT_2.23.1 */
 :root {
   color-scheme: dark;
   --page: #08090b;
@@ -172,6 +172,7 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 
 /* Dim the rendered content, including cloned flap faces, without flattening its 3D ancestors. */
 .content-dimmer{position:absolute;inset:0;background:#000;opacity:var(--content-darkness,0);z-index:8;pointer-events:none}
+.clock[data-clock-theme="christmas"] > .content-dimmer{clip-path:inset(var(--christmas-decoration-top) 0 0 var(--christmas-decoration-left))}
 .christmas-decoration > .content-dimmer{opacity:var(--christmas-darkness,.25)}
 .signs[data-content="belts"]:not([data-alarm-bright="false"]) > .content-dimmer{opacity:0}
 .brightness-toggle{position:absolute;z-index:31;left:0;top:0;width:50%;height:50%;margin:0;padding:0;border:0;background:transparent;color:transparent;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-touch-callout:none;cursor:pointer}

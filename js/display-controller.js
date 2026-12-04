@@ -1,7 +1,7 @@
-// Zapnij Pasy vGPT_2.23.0 — explicit display sequence; all durations use timestamp deadlines.
-import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.23.0';
-import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.23.0';
-import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.23.0';
+// Zapnij Pasy vGPT_2.23.1 — explicit display sequence; all durations use timestamp deadlines.
+import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.23.1';
+import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.23.1';
+import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.23.1';
 export const SOLO_CLOCK_DURATION=120000;
 export function minuteSlot(preferred,minimum,offset=54000){
   const target=Math.round((preferred-offset)/60000)*60000+offset;
@@ -17,6 +17,7 @@ export class DisplayController {
     this.state = { kind:'STOPPED' };
     this.nextPair = 0;
     this.manualCycle = false;
+    this.soloAfterPassenger = false;
     this.token = 0;
     this.timer = null;
     this.suspended = false;
@@ -121,6 +122,10 @@ export class DisplayController {
     return this.finishClockOnly();
   }
   async restoreClock(animate = true, {allowMusic=false}={}) {
+    if(this.soloAfterPassenger){
+      this.soloAfterPassenger=false;
+      return this.enterClockOnly({animate});
+    }
     if(!this.canPresent()){this.setClockOnly(true);return this.restoreClockOnly(animate);}
     if(allowMusic&&!this.continuous()&&!this.clockOnly&&this.effects.music){
       const token=this.enter({kind:'MUSIC',phase:'presentation'});
