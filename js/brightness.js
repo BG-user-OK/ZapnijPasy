@@ -1,5 +1,5 @@
-// Zapnij Pasy vGPT_2.23.1 — device-local brightness, coarse location only, no remote writes.
-import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.23.1';
+// Zapnij Pasy vGPT_2.24.0 — device-local brightness, coarse location only, no remote writes.
+import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.24.0';
 export const BRIGHTNESS_LEVELS=Object.freeze([10,20,35,50,75,100]);
 export const BRIGHTNESS_KEY='zapnij-pasy-brightness-v1';
 export const CAMERA_SKIP_KEY='zapnij-pasy-camera-skip-v1';
@@ -92,7 +92,7 @@ export class BrightnessControl{
     controls.append(this.decorationControl);
     const help=document.createElement('div');help.className='brightness-help';
     const shortcuts=document.createElement('div');shortcuts.className='brightness-shortcuts';shortcuts.setAttribute('aria-label','Ukryte przyciski');
-    for(const label of ['Lewa górna: Jasność.','Prawa górna: Pion / poziom.','Lewa dolna: Uzbrój prezentację / jadę sam.','Prawa dolna: Nasłuch / STOP.']){const line=document.createElement('p');line.textContent=label;shortcuts.append(line);}
+    for(const label of ['Lewa górna: Jasność.','Prawa górna: Pion / poziom.','Lewa dolna: Uzbrój prezentację / jadę sam.','Prawa dolna: Prezentacja od razu / Pasy.']){const line=document.createElement('p');line.textContent=label;shortcuts.append(line);}
     const legend=document.createElement('div');legend.className='brightness-legend';legend.setAttribute('aria-label','Kropki informacyjne');
     for(const [color,label] of [['idle','Brak potwierdzonej pracy.'],['ready','Praca wg ostatniego stanu Tarczy.'],['armed','Zielona pulsująca: prezentacja uzbrojona.'],['listening','Żółta pulsująca: nasłuch aktywny.']]){
       const line=document.createElement('p');const dot=document.createElement('span');dot.className='brightness-key-dot driver-'+color;dot.setAttribute('aria-hidden','true');

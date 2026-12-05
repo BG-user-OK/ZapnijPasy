@@ -1,4 +1,4 @@
-// Zapnij Pasy vGPT_2.23.1 — device-local layout; one live clock, one graphic surface.
+// Zapnij Pasy vGPT_2.24.0 — device-local layout; one live clock, one graphic surface.
 export const LAYOUT_KEY='zapnij-pasy-layout-v1';
 export const CLOCK_THEME_KEY='zapnij-pasy-clock-theme-v1';
 const CHRISTMAS_SCALE=.8;

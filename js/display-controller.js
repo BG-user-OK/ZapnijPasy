@@ -1,7 +1,7 @@
-// Zapnij Pasy vGPT_2.23.1 — explicit display sequence; all durations use timestamp deadlines.
-import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.23.1';
-import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.23.1';
-import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.23.1';
+// Zapnij Pasy vGPT_2.24.0 — explicit display sequence; all durations use timestamp deadlines.
+import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.24.0';
+import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.24.0';
+import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.24.0';
 export const SOLO_CLOCK_DURATION=120000;
 export function minuteSlot(preferred,minimum,offset=54000){
   const target=Math.round((preferred-offset)/60000)*60000+offset;
@@ -87,11 +87,12 @@ export class DisplayController {
     this.manualCycle=false;
     this.effects.manualFinished?.(continuing);
   }
-  async beginPresentation({manual=false}={}){
+  async beginPresentation({manual=false,immediate=false}={}){
     if(!manual&&!this.canPresent()){this.enterClockOnly({animate:false});return false;}
     if(this.suspended||this.state.kind.startsWith('PASSENGER'))return false;
     if(manual)this.manualCycle=true;
     const wasSolo=this.clockOnly;this.clockOnlyLayoutPending=false;this.setClockOnly(false);this.nextPair=0;
+    if(immediate){this.effects.cancel();return this.showPair(0,{animate:false});}
     const token=this.enter({kind:'NORMAL_RESUMING',phase:'clock-hold',view:wasSolo?'solo':'clock'});this.effects.cancel();
     // Preserve the visible clock/date without an entrance, black fade or immediate prohibitions.
     if(!await this.reveal(wasSolo?'solo':'clock',token,false))return false;
