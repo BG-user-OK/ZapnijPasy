@@ -1,7 +1,7 @@
-// Zapnij Pasy vGPT_2.25.2 — explicit display sequence; all durations use timestamp deadlines.
-import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.25.2';
-import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.25.2';
-import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.25.2';
+// Zapnij Pasy vGPT_2.25.3 — explicit display sequence; all durations use timestamp deadlines.
+import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.25.3';
+import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.25.3';
+import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.25.3';
 export const SOLO_CLOCK_DURATION=120000;
 export function minuteSlot(preferred,minimum,offset=54000){
   const target=Math.round((preferred-offset)/60000)*60000+offset;
@@ -90,10 +90,9 @@ export class DisplayController {
   async startDiscreetIntro(token){
     if(!this.valid(token))return;
     this.state.phase='darkening';
-    if(!await this.effects.introFade(false)||!this.valid(token))return;
+    if(!await this.effects.introFade()||!this.valid(token))return;
     this.state.phase='revealing';
-    if(!await this.reveal('rules',token,false))return;
-    if(!await this.effects.introFade(true)||!this.valid(token))return;
+    if(!await this.reveal('rules',token,true))return;
     this.nextPair=1;
     this.enter({kind:'GRAPHIC_PAIR_VISIBLE',pair:0,phase:'hold'});
     this.holdRules();

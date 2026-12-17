@@ -1,22 +1,22 @@
-// Zapnij Pasy vGPT_2.25.2
-import { Flap } from './flap.js?v=vGPT_2.25.2';
-import { Clock } from './clock.js?v=vGPT_2.25.2';
-import { ViewTransition } from './view-transition.js?v=vGPT_2.25.2';
-import { SeatBeltAnimation, createSeatBeltSign } from './seat-belt-animation.js?v=vGPT_2.25.2';
-import { ConfirmationAnimation } from './confirmation-animation.js?v=vGPT_2.25.2';
-import { ExtrasAnimation } from './extras-animation.js?v=vGPT_2.25.2';
-import { ProhibitionAnimation, prohibitionGeometry } from './prohibition-animation.js?v=vGPT_2.25.2';
-import { DisplayController } from './display-controller.js?v=vGPT_2.25.2';
-import { bindHoldControl } from './hold-control.js?v=vGPT_2.25.2';
-import { startUpdates } from './updates.js?v=vGPT_2.25.2';
-import { BrightnessControl } from './brightness.js?v=vGPT_2.25.2';
-import { DisplayLayout, layoutGeometry, christmasClockGeometry } from './display-layout.js?v=vGPT_2.25.2';
-import { DateFlap } from './date-flap.js?v=vGPT_2.25.2';
-import { SceneBlackout } from './scene-blackout.js?v=vGPT_2.25.2';
-import { MusicSlide } from './music-slide.js?v=vGPT_2.25.2';
-import { ChristmasDecorations } from './christmas-decorations.js?v=vGPT_2.25.2';
+// Zapnij Pasy vGPT_2.25.3
+import { Flap } from './flap.js?v=vGPT_2.25.3';
+import { Clock } from './clock.js?v=vGPT_2.25.3';
+import { ViewTransition } from './view-transition.js?v=vGPT_2.25.3';
+import { SeatBeltAnimation, createSeatBeltSign } from './seat-belt-animation.js?v=vGPT_2.25.3';
+import { ConfirmationAnimation } from './confirmation-animation.js?v=vGPT_2.25.3';
+import { ExtrasAnimation } from './extras-animation.js?v=vGPT_2.25.3';
+import { ProhibitionAnimation, prohibitionGeometry } from './prohibition-animation.js?v=vGPT_2.25.3';
+import { DisplayController } from './display-controller.js?v=vGPT_2.25.3';
+import { bindHoldControl } from './hold-control.js?v=vGPT_2.25.3';
+import { startUpdates } from './updates.js?v=vGPT_2.25.3';
+import { BrightnessControl } from './brightness.js?v=vGPT_2.25.3';
+import { DisplayLayout, layoutGeometry, christmasClockGeometry } from './display-layout.js?v=vGPT_2.25.3';
+import { DateFlap } from './date-flap.js?v=vGPT_2.25.3';
+import { SceneBlackout } from './scene-blackout.js?v=vGPT_2.25.3';
+import { MusicSlide } from './music-slide.js?v=vGPT_2.25.3';
+import { ChristmasDecorations } from './christmas-decorations.js?v=vGPT_2.25.3';
 
-const APP_VERSION='vGPT_2.25.2';
+const APP_VERSION='vGPT_2.25.3';
 const stage = document.querySelector('.stage');
 const root = stage.querySelector('.clock');
 const signs = stage.querySelector('.signs');
@@ -194,12 +194,11 @@ controller = new DisplayController({continuous:()=>layout.portrait,cameraEnabled
   clockOnly:updateClockOnlyControl,
   freezeCover:()=>music?.freezeCover?.(),
   dimBelts:bright=>{signs.dataset.alarmBright=String(bright);},
-  async introFade(reveal){
+  async introFade(){
     const revision=++visualRevision;
-    const done=await blackout.play({reveal,aboveCover:true});
+    const done=await blackout.play({duration:1800,aboveCover:true});
     if(!done||revision!==visualRevision)return false;
-    if(reveal)blackout.clear();
-    else {music.cancel();brightness.close();settleClock();}
+    music.cancel();brightness.close();settleClock();
     return true;
   },
   async fadeToBlack({animate}){
@@ -232,7 +231,12 @@ controller = new DisplayController({continuous:()=>layout.portrait,cameraEnabled
       transition.show(target,{animate:mechanical,force:changed,prepare:()=>{
         for(const surface of [root,signs,layout.blank])surface.querySelectorAll('.scene-frozen-blackout').forEach(node=>node.remove());
         if(view==='solo'&&layout.portrait)dateReady=dateFlap.show({animate});else dateFlap.hide();
-        if(target==='signs')renderGraphic(view);if(rollingEntry)rolling=prohibitions.play('enter');
+        if(target==='signs')renderGraphic(view);
+        if(rollingEntry){
+          rolling=prohibitions.play('enter');
+          // Keep the clock covered until both signs are positioned offscreen.
+          if(controller.state.kind==='Q4_INTRO')blackout.clear();
+        }
       }});
       if(view==='rules'&&!animate){prepareProhibitions();prohibitions.rest();}
       await transition.whenFinished();
@@ -353,7 +357,7 @@ async function loadRemote({show=false}={}) {
   if(remote){if(show)remote.show();return remote;}
   if(!remoteLoading)remoteLoading=(async()=>{
     const [{RemoteDisplay},response]=await Promise.all([
-      import('./remote/display.bundle.js?v=vGPT_2.25.2'),fetch('./firebase-config.json')
+      import('./remote/display.bundle.js?v=vGPT_2.25.3'),fetch('./firebase-config.json')
     ]);
     if(!response.ok)throw new Error('Remote configuration unavailable');
     const {config}=await response.json();
