@@ -1,7 +1,7 @@
-// Zapnij Pasy vGPT_2.25.1 — explicit display sequence; all durations use timestamp deadlines.
-import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.25.1';
-import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.25.1';
-import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.25.1';
+// Zapnij Pasy vGPT_2.25.2 — explicit display sequence; all durations use timestamp deadlines.
+import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.25.2';
+import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.25.2';
+import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.25.2';
 export const SOLO_CLOCK_DURATION=120000;
 export function minuteSlot(preferred,minimum,offset=54000){
   const target=Math.round((preferred-offset)/60000)*60000+offset;
@@ -87,10 +87,28 @@ export class DisplayController {
     this.manualCycle=false;
     this.effects.manualFinished?.(continuing);
   }
-  async beginPresentation({manual=false}={}){
+  async startDiscreetIntro(token){
+    if(!this.valid(token))return;
+    this.state.phase='darkening';
+    if(!await this.effects.introFade(false)||!this.valid(token))return;
+    this.state.phase='revealing';
+    if(!await this.reveal('rules',token,false))return;
+    if(!await this.effects.introFade(true)||!this.valid(token))return;
+    this.nextPair=1;
+    this.enter({kind:'GRAPHIC_PAIR_VISIBLE',pair:0,phase:'hold'});
+    this.holdRules();
+  }
+  async beginPresentation({manual=false,discreet=false}={}){
     if(!manual&&!this.canPresent()){this.enterClockOnly({animate:false});return false;}
     if(this.suspended||this.state.kind.startsWith('PASSENGER'))return false;
     if(manual)this.manualCycle=true;
+    if(discreet&&manual&&this.clockOnly){
+      this.clockOnlyLayoutPending=false;this.nextPair=0;
+      const token=this.enter({kind:'Q4_INTRO',phase:'delay'});
+      this.effects.freezeCover?.();this.setClockOnly(false);
+      this.waitUntil(this.now()+4000,()=>this.startDiscreetIntro(token),token);
+      return true;
+    }
     const wasSolo=this.clockOnly;this.clockOnlyLayoutPending=false;this.setClockOnly(false);this.nextPair=0;
     const token=this.enter({kind:'NORMAL_RESUMING',phase:'clock-hold',view:wasSolo?'solo':'clock'});this.effects.cancel();
     // Preserve the visible clock/date without an entrance, black fade or immediate prohibitions.
@@ -171,6 +189,10 @@ export class DisplayController {
       this.runExtras(token);return true;
     }
     this.state.phase = 'hold';
+    this.holdRules();return true;
+  }
+  holdRules(){
+    const token=this.token;
     const end=this.align&&!this.continuous()?minuteSlot(this.now()+64000,this.now()+34000)-4000:this.now()+60000;
     this.waitUntil(end, () => this.finishPair(), token);
     return true;
@@ -300,6 +322,11 @@ export class DisplayController {
       const token=this.enter(saved);
       this.effects.freeze();
       return this.confirmationStep(index,token,phaseStartedAt);
+    }
+    if(saved.kind==='Q4_INTRO'){
+      const token=this.enter({kind:'Q4_INTRO',phase:'delay'});
+      if(!await this.reveal('solo',token,false))return;
+      this.waitUntil(Math.max(this.now(),saved.deadline),()=>this.startDiscreetIntro(token),token);return;
     }
     if(saved.kind==='NORMAL_RESUMING'&&saved.phase==='clock-hold'&&saved.deadline>this.now()){
       const token=this.enter(saved);if(!await this.reveal(saved.view||'clock',token,false))return;

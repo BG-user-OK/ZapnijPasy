@@ -1,4 +1,4 @@
-/* Zapnij Pasy vGPT_2.25.1 */
+/* Zapnij Pasy vGPT_2.25.2 */
 :root {
   color-scheme: dark;
   --page: #08090b;
@@ -354,7 +354,7 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 :root[data-manual-arming="true"]{--hour-mark-color:#3caa66}
 :root[data-manual-arming="true"] .hours .face-content > span::after{animation:driver-listen-pulse 1.4s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){:root[data-manual-arming="true"] .hours .face-content > span::after{animation:none}}
-.manual-feedback{position:fixed;left:50%;bottom:16px;z-index:60;transform:translateX(-50%);margin:0;padding:7px 12px;border-radius:6px;color:#ddd;background:#15191e;font:14px system-ui;pointer-events:none}
+
 @media(max-width:480px){.clock-theme-button{padding-inline:6px;font-size:12px}}
 .camera-skip-toggle:focus-visible{outline:2px solid #8a9aa6;outline-offset:3px}
 .extras-scene.is-piggy-only .extras-camera{display:none!important}

@@ -171,6 +171,13 @@ export class MusicSlide{
       await this.update(value,signal,generation);revision=value.revision;
     }
   }
+  freezeCover(){
+    if(!this.active)return;
+    ++this.generation;
+    this.window.clearTimeout(this.timer);this.timer=null;
+    this.inFlight?.abort();this.inFlight=null;this.finish?.();this.finish=null;
+    // Keep the loaded artwork until the screen is black or this intro is cancelled.
+  }
   cancel(){
     ++this.generation;this.window.clearTimeout(this.timer);this.timer=null;this.inFlight?.abort();this.inFlight=null;this.finish?.();this.finish=null;
     this.active=false;this.view.hidden=true;this.revision='';if(this.artUrl)this.window.URL.revokeObjectURL(this.artUrl);this.artUrl=null;this.image.removeAttribute('src');
