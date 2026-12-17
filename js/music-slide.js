@@ -7,8 +7,8 @@ export function freshModeEvent(v,now){return !!v&&/^[A-Za-z0-9_-]{22}$/.test(v.i
 const secret=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{43}$/.test(value);
 export function validMusic(value){return value?.protocol===1&&typeof value.playing==='boolean'&&typeof value.revision==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(value.revision)&&typeof value.title==='string'&&value.title.length<=300&&typeof value.artist==='string'&&value.artist.length<=300&&typeof value.art==='boolean';}
 export class MusicSlide{
-  constructor({document=globalThis.document,window=globalThis.window,storage,eligible=()=>true,onMode=null}={}){
-    this.document=document;this.window=window;this.eligible=eligible;this.onMode=onMode;this.modeEpoch=0;this.modeRetry=null;this.modeAbort=null;this.modeListeners=new Set();this.active=false;this.generation=0;this.inFlight=null;this.enabled=true;this.token='';this.invitation='';
+  constructor({document=globalThis.document,window=globalThis.window,storage,eligible=()=>true,onMode=null,needSolo=null}={}){
+    this.document=document;this.window=window;this.eligible=eligible;this.onMode=onMode;this.needSolo=needSolo;this.modeEpoch=0;this.modeRetry=null;this.modeAbort=null;this.modeListeners=new Set();this.active=false;this.generation=0;this.inFlight=null;this.enabled=true;this.token='';this.invitation='';
     try{this.storage=storage===undefined?window.localStorage:storage;const saved=JSON.parse(this.storage?.getItem(MUSIC_KEY)||'{}');if(secret(saved.token))this.token=saved.token;this.enabled=typeof saved.enabled==='boolean'?saved.enabled:saved.interval!==0;}catch{/* Keep the clock usable if local storage is unavailable. */}
     // Only a single-use invitation enters a URL. Remove it before other app startup.
     const match=/^#music-invite=([A-Za-z0-9_-]{43})$/.exec(window.location.hash);
@@ -17,6 +17,8 @@ export class MusicSlide{
     document.addEventListener('zp-music-settings',()=>this.open());
     window.addEventListener('storage',e=>{if(e.key===MUSIC_KEY){this.cancel();try{const saved=JSON.parse(this.storage?.getItem(MUSIC_KEY)||'{}');this.token=secret(saved.token)?saved.token:'';this.enabled=typeof saved.enabled==='boolean'?saved.enabled:saved.interval!==0;this.renderSettings();this.startModeWatch();}catch{this.token='';this.stopModeWatch();}}});
     document.addEventListener('visibilitychange',()=>{if(document.hidden){this.cancel();this.stopModeWatch();}else this.startModeWatch();});
+    window.addEventListener('pageshow',()=>{if(!document.hidden&&!this.modeAbort)this.startModeWatch();});
+    window.addEventListener('pagehide',()=>this.stopModeWatch());
     if(this.invitation)this.open();
     this.startModeWatch();
   }
@@ -33,7 +35,7 @@ export class MusicSlide{
     for(const [value,text] of [['1','Włączony'],['0','Wyłączony']]){const o=d.createElement('option');o.value=value;o.textContent=text;this.select.append(o);}label.append(this.select);
     const button=(text,fn)=>{const b=d.createElement('button');b.type='button';b.textContent=text;b.onclick=()=>this.action(fn);return b;};
     this.connect=button('POŁĄCZ LOKALNY POKAZ',()=>this.enroll());
-    this.check=button('SPRAWDŹ POŁĄCZENIE',async()=>{const c=new AbortController();try{const value=await this.statusRequest(c.signal);this.status.textContent=value.playing&&value.title&&value.art?'Połączono. Muzyka i okładka dostępne.':'Połączono. Pokaz poczeka na odtwarzany utwór z okładką.';}finally{c.abort();}});
+    this.check=button('SPRAWDŹ POŁĄCZENIE',async()=>{const c=new AbortController();try{const value=await this.statusRequest(c.signal);this.startModeWatch();this.status.textContent=value.playing&&value.title&&value.art?'Połączono. Muzyka i okładka dostępne.':'Połączono. Pokaz poczeka na odtwarzany utwór z okładką.';}finally{c.abort();}});
     const save=button('ZAPISZ I WRÓĆ',()=>{this.enabled=this.select.value==='1';this.save();this.close();});
     const forget=button('ODŁĄCZ POKAZ W TEJ PRZEGLĄDARCE',()=>{this.cancel();this.stopModeWatch();this.token='';this.save();this.renderSettings();});
     const close=button('WRÓĆ BEZ ZMIAN',()=>this.close());
@@ -68,22 +70,61 @@ export class MusicSlide{
     if(!secret(this.token))throw new Error('NOT_PAIRED');
     const value=await this.request('/v1/status'+(after?'?after='+after:''),{signal,timeout:after?22000:4000});if(!validMusic(value))throw new Error('INVALID_METADATA');return value;
   }
-  stopModeWatch(){++this.modeEpoch;this.modeAbort?.abort();this.modeAbort=null;this.window.clearTimeout(this.modeRetry);this.modeRetry=null;}
+  async localPermission(){
+    const permissions=this.window.navigator.permissions;
+    try{return await permissions.query({name:'loopback-network'});}
+    catch(error){
+      if(error.name!=='TypeError'&&error.name!=='NotSupportedError')throw error;
+      return permissions.query({name:'local-network-access'});
+    }
+  }
+  acceptMode(event){
+    if(!freshModeEvent(event,Date.now())||this.document.hidden||!this.onMode)return;
+    // Record a physical gesture once, even when both foreground reads see it.
+    try{
+      const seen=JSON.parse(this.storage.getItem(MODE_EVENT_KEY)||'[]');
+      if(!Array.isArray(seen)||seen.includes(event.id))return;
+      this.storage.setItem(MODE_EVENT_KEY,JSON.stringify([...seen.slice(-31),event.id]));
+    }catch{return;}
+    this.onMode(event.action);
+  }
+  stopModeWatch(){this.modePermission?.removeEventListener?.('change',this.permissionChanged);this.modePermission=null;this.window.clearTimeout(this.modeCheck);++this.modeEpoch;this.modeAbort?.abort();this.modeAbort=null;this.window.clearTimeout(this.modeRetry);this.modeRetry=null;}
   startModeWatch(){
     this.stopModeWatch();if(!this.onMode||!this.token||this.document.hidden||!this.window.navigator?.permissions?.query||!this.storage?.setItem)return;
     const epoch=this.modeEpoch,abort=new AbortController();this.modeAbort=abort;let authorized=false;
     (async()=>{
-      if((await this.window.navigator.permissions.query({name:'loopback-network'})).state!=='granted')return;authorized=true;
+      const permission=await this.localPermission();
+      if(abort.signal.aborted||epoch!==this.modeEpoch)return;
+      this.modePermission=permission;
+      this.permissionChanged=()=>this.startModeWatch();
+      permission.addEventListener?.('change',this.permissionChanged);
+      if(permission.state!=='granted')return;
+      authorized=true;
+      // One long poll only. While showing slides, recover a missed reply before the 15 s event expires.
+      let lastStatus=Date.now();
+      const check=async()=>{
+        if(abort.signal.aborted||epoch!==this.modeEpoch||this.document.hidden)return;
+        if(this.needSolo?.()&&Date.now()-lastStatus>=3000){
+          try{
+            const value=await this.statusRequest(abort.signal);
+            if(!abort.signal.aborted&&epoch===this.modeEpoch)this.acceptMode(value.control);
+          }catch{/* The main reader owns reconnect. */}
+        }
+        if(!abort.signal.aborted&&epoch===this.modeEpoch)this.modeCheck=this.window.setTimeout(check,3000);
+      };
+      if(this.needSolo)this.modeCheck=this.window.setTimeout(check,3000);
       let revision='';while(!abort.signal.aborted&&epoch===this.modeEpoch){
         const value=await this.statusRequest(abort.signal,revision);revision=value.revision;
         if(abort.signal.aborted||epoch!==this.modeEpoch||this.document.hidden)return;
+        lastStatus=Date.now();
+        this.acceptMode(value.control);
         for(const listener of this.modeListeners)listener(value);
-        const event=value.control,now=Date.now();if(!freshModeEvent(event,now))continue;
-        // Save before applying: reload/reconnect cannot repeat a handled physical gesture.
-        let seen=[];try{seen=JSON.parse(this.storage?.getItem(MODE_EVENT_KEY)||'[]');if(!Array.isArray(seen))seen=[];if(seen.includes(event.id))continue;this.storage?.setItem(MODE_EVENT_KEY,JSON.stringify([...seen.slice(-31),event.id]));}catch{continue;}
-        this.onMode(event.action);
       }
-    })().catch(()=>{if(!abort.signal.aborted&&epoch===this.modeEpoch)for(const listener of this.modeListeners)listener(null);}).finally(()=>{if(authorized&&!abort.signal.aborted&&epoch===this.modeEpoch&&!this.document.hidden)this.modeRetry=this.window.setTimeout(()=>this.startModeWatch(),10000);});
+    })().catch(()=>{if(!abort.signal.aborted&&epoch===this.modeEpoch)for(const listener of this.modeListeners)listener(null);}).finally(()=>{if(!abort.signal.aborted&&epoch===this.modeEpoch&&!this.document.hidden){
+      this.window.clearTimeout(this.modeCheck);
+      this.modeAbort=null;
+      if(authorized||!this.modePermission)this.modeRetry=this.window.setTimeout(()=>this.startModeWatch(),authorized?1200:5000);
+    }});
   }
   async update(value,signal,generation){
     if(!value.playing||!value.title.trim()||!value.art)throw new Error('NOT_PLAYING');
@@ -101,7 +142,7 @@ export class MusicSlide{
     if(!this.token||!this.enabled||!eligible())return false;
     this.cancel();const generation=this.generation;const abort=new AbortController();this.inFlight=abort;
     try{
-      if((await this.window.navigator.permissions.query({name:'loopback-network'})).state!=='granted'||abort.signal.aborted||generation!==this.generation||!eligible())return false;
+      if((await this.localPermission()).state!=='granted'||abort.signal.aborted||generation!==this.generation||!eligible())return false;
       const value=await this.statusRequest(abort.signal);await this.update(value,abort.signal,generation);
       if(abort.signal.aborted||!eligible()||generation!==this.generation)return false;
       this.active=true;this.view.hidden=false;
