@@ -1,4 +1,4 @@
-// Zapnij Pasy vGPT_2.27.1 — one cancellable camera/rolling-piggy timeline.
+// Zapnij Pasy vGPT_2.27.2 — one cancellable camera/rolling-piggy timeline.
 export const EXTRAS_DURATION=60000;
 export const PIGGY_DURATION=19000;
 export const EXTRAS_STEPS=Object.freeze([
@@ -15,8 +15,7 @@ export function extrasGeometry({width,height,size,marginX=12,marginY=10}) {
   centerX,piggyStart:width,piggyEnd:-diameter,centerY:(height-diameter)/2,
   rollStart:(width-centerX)/(diameter/2)*180/Math.PI,rollEnd:(-diameter-centerX)/(diameter/2)*180/Math.PI};
 }
-// The rating is drawn only during the stationary part of the existing roll.
-// At 50% the wheel has been upright for exactly half its hold.
+// The cover rotates with the incoming sign. The badges start after half the hold.
 function addRating(actor) {
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 512 512');

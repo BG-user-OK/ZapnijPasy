@@ -3,12 +3,13 @@ export class SceneBlackout{
   constructor(stage,{reducedMotion=()=>false,schedule=(fn,ms)=>setTimeout(fn,ms),cancel=id=>clearTimeout(id),duration=600}={}){
     Object.assign(this,{stage,reducedMotion,schedule,cancelTimer:cancel,duration});this.pending=null;this.element=null;
   }
-  play({animate=true,reveal=false,aboveCover=false,duration=this.duration}={}){
+  play({animate=true,reveal=false,aboveCover=false,fullStage=false,duration=this.duration}={}){
     this.clear();const node=document.createElement('div');node.className='scene-blackout';node.setAttribute('aria-hidden','true');this.element=node;this.stage.append(node);
+    if(fullStage)node.className+=' full-stage';
     if(aboveCover)node.style.zIndex='27';
     if(reveal)node.style.animationDirection='reverse';
     node.style.setProperty('--scene-fade-duration',duration+'ms');
-    const promise=new Promise(resolve=>{this.pending={resolve,reveal,timer:this.schedule(()=>this.finish(true),duration+120)};});
+    const promise=new Promise(resolve=>{this.pending={resolve,reveal,fullStage,timer:this.schedule(()=>this.finish(true),duration+120)};});
     node.addEventListener('animationend',e=>{if(this.element===node&&e.target===node&&e.animationName==='scene-to-black')this.finish(true);});
     if(!animate||this.reducedMotion())this.finish(true);return promise;
   }
@@ -21,5 +22,6 @@ export class SceneBlackout{
     this.clear();
   }
   clear(){this.finish(false);this.element?.remove();this.element=null;}
+  get darkeningStage(){return Boolean(this.pending?.fullStage&&!this.pending.reveal);}
   get busy(){return !!this.pending;}
 }

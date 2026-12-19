@@ -1,4 +1,4 @@
-/* Zapnij Pasy vGPT_2.27.1 */
+/* Zapnij Pasy vGPT_2.27.2 */
 :root {
   color-scheme: dark;
   --page: #08090b;
@@ -371,7 +371,7 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
   mix-blend-mode:normal;
   clip-path:polygon(0 0,100% 0,100% var(--frame-top),var(--christmas-decoration-left) var(--frame-top),var(--christmas-decoration-left) 100%,0 100%);
 }
-.stage[data-festive="true"] > :is(.clock,.signs,.music-slide,.view-transition,.scene-blackout) {
+.stage[data-festive="true"] > :is(.clock,.signs,.music-slide,.view-transition,.scene-blackout:not(.full-stage)) {
   inset:var(--frame-top) auto auto var(--christmas-decoration-left);
   width:var(--window-width);
   height:var(--frame-height);
@@ -391,11 +391,13 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 .pig-rating {display:none;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .stage[data-festive="true"] > .signs .is-extras-running:not(.is-extras-reduced) .pig-rating {
   display:block;
-  animation:rating-window var(--piggy-duration) linear var(--piggy-delay) both;
+  transform-origin:50% 50%;
+  animation:extras-piggy-roll var(--piggy-duration) var(--piggy-delay) both,
+            rating-window var(--piggy-duration) linear var(--piggy-delay) both;
 }
 @keyframes rating-window {
-  0%,49.99%,77.5%,100% {opacity:0}
-  51%,76% {opacity:1}
+  0%,76% {opacity:1}
+  77.5%,100% {opacity:0}
 }
 .rating-arrival,.rating-glint {
   transform-box:fill-box;

@@ -1,22 +1,22 @@
-// Zapnij Pasy vGPT_2.27.1
-import { Flap } from './flap.js?v=vGPT_2.27.1';
-import { Clock } from './clock.js?v=vGPT_2.27.1';
-import { ViewTransition } from './view-transition.js?v=vGPT_2.27.1';
-import { SeatBeltAnimation, createSeatBeltSign } from './seat-belt-animation.js?v=vGPT_2.27.1';
-import { ConfirmationAnimation } from './confirmation-animation.js?v=vGPT_2.27.1';
-import { ExtrasAnimation } from './extras-animation.js?v=vGPT_2.27.1';
-import { ProhibitionAnimation, prohibitionGeometry } from './prohibition-animation.js?v=vGPT_2.27.1';
-import { DisplayController } from './display-controller.js?v=vGPT_2.27.1';
-import { bindHoldControl } from './hold-control.js?v=vGPT_2.27.1';
-import { startUpdates } from './updates.js?v=vGPT_2.27.1';
-import { BrightnessControl } from './brightness.js?v=vGPT_2.27.1';
-import { DisplayLayout, layoutGeometry, christmasClockGeometry } from './display-layout.js?v=vGPT_2.27.1';
-import { DateFlap } from './date-flap.js?v=vGPT_2.27.1';
-import { SceneBlackout } from './scene-blackout.js?v=vGPT_2.27.1';
-import { MusicSlide } from './music-slide.js?v=vGPT_2.27.1';
-import { ChristmasDecorations } from './christmas-decorations.js?v=vGPT_2.27.1';
+// Zapnij Pasy vGPT_2.27.2
+import { Flap } from './flap.js?v=vGPT_2.27.2';
+import { Clock } from './clock.js?v=vGPT_2.27.2';
+import { ViewTransition } from './view-transition.js?v=vGPT_2.27.2';
+import { SeatBeltAnimation, createSeatBeltSign } from './seat-belt-animation.js?v=vGPT_2.27.2';
+import { ConfirmationAnimation } from './confirmation-animation.js?v=vGPT_2.27.2';
+import { ExtrasAnimation } from './extras-animation.js?v=vGPT_2.27.2';
+import { ProhibitionAnimation, prohibitionGeometry } from './prohibition-animation.js?v=vGPT_2.27.2';
+import { DisplayController } from './display-controller.js?v=vGPT_2.27.2';
+import { bindHoldControl } from './hold-control.js?v=vGPT_2.27.2';
+import { startUpdates } from './updates.js?v=vGPT_2.27.2';
+import { BrightnessControl } from './brightness.js?v=vGPT_2.27.2';
+import { DisplayLayout, layoutGeometry, christmasClockGeometry } from './display-layout.js?v=vGPT_2.27.2';
+import { DateFlap } from './date-flap.js?v=vGPT_2.27.2';
+import { SceneBlackout } from './scene-blackout.js?v=vGPT_2.27.2';
+import { MusicSlide } from './music-slide.js?v=vGPT_2.27.2';
+import { ChristmasDecorations } from './christmas-decorations.js?v=vGPT_2.27.2';
 
-const APP_VERSION='vGPT_2.27.1';
+const APP_VERSION='vGPT_2.27.2';
 const stage = document.querySelector('.stage');
 const root = stage.querySelector('.clock');
 const signs = stage.querySelector('.signs');
@@ -54,9 +54,32 @@ let checkForUpdates = () => {};
 let visualRevision=0;
 let viewportWidth=0,viewportHeight=0;
 
+function wantsChristmasFrame(){
+  return layout.effectiveClockTheme(viewportWidth,viewportHeight,false)==='christmas2';
+}
+
+function darkenForIntro(){
+  const options={duration:1800,aboveCover:true};
+  if(wantsChristmasFrame())options.fullStage=true;
+  return blackout.play(options);
+}
+
+async function revealChristmasFrame(revision){
+  const done=await blackout.play({duration:1100,reveal:true,fullStage:true,aboveCover:true});
+  if(done&&revision===visualRevision)blackout.clear();
+}
+
+// Keep the Q3 schedule, PLAY and belt listener independent of the visual fade.
+async function fadeFromSoloClock(revision){
+  const done=await darkenForIntro();
+  if(!done||revision!==visualRevision)return;
+  updateClockTheme();
+  await revealChristmasFrame(revision);
+}
+
 function updateClockTheme(){
   const intro=controller?.state.kind==='Q4_INTRO';
-  const waiting=intro&&(layout.clockTheme==='christmas2'?controller.state.phase==='delay':controller.state.phase!=='revealing');
+  const waiting=(intro&&controller.state.phase!=='revealing')||blackout.darkeningStage;
   const effective=layout.effectiveClockTheme(viewportWidth,viewportHeight,!started||controller?.clockOnly!==false||waiting);
   const framed=effective==='christmas2';
   const wasFramed=stage.dataset.festive==='true';
@@ -217,7 +240,6 @@ controller = new DisplayController({continuous:()=>layout.portrait,cameraEnabled
       !controller.clockOnly&&!controller.suspended&&!controller.state.kind.startsWith('PASSENGER'));
   },
   introStarted:()=>{
-    if(layout.clockTheme==='christmas2')updateClockTheme();
     remote?.renderManualArming?.(false);
     document.documentElement.dataset.driverState=remote?.workAllowed?'ready':'idle';
   },
@@ -225,7 +247,7 @@ controller = new DisplayController({continuous:()=>layout.portrait,cameraEnabled
   dimBelts:bright=>{signs.dataset.alarmBright=String(bright);},
   async introFade(){
     const revision=++visualRevision;
-    const done=await blackout.play({duration:1800,aboveCover:true});
+    const done=await darkenForIntro();
     if(!done||revision!==visualRevision)return false;
     music.cancel();brightness.close();settleClock();
     return true;
@@ -249,7 +271,10 @@ controller = new DisplayController({continuous:()=>layout.portrait,cameraEnabled
       if(fade)await fade;
       if(revision!==visualRevision)return;
     } else if(controller.clockOnly)decorations.hide();
-    updateClockTheme();
+    const christmasDeparture=view==='solo'&&controller.manualCycle&&!controller.clockOnly&&
+      controller.state.kind==='NORMAL_RESUMING'&&stage.dataset.festive!=='true'&&wantsChristmasFrame();
+    if(christmasDeparture)void fadeFromSoloClock(revision);
+    else updateClockTheme();
     const rollingEntry=view==='rules'&&animate;
     const mechanical=animate&&view!=='rules'&&!(layout.portrait&&(currentView==='rules'||view==='solo'));
     const changed = currentView!==view || view==='solo' || (view==='belts'&&!!signs.querySelector('.confirmation-blackout'));
@@ -264,7 +289,10 @@ controller = new DisplayController({continuous:()=>layout.portrait,cameraEnabled
         if(rollingEntry){
           rolling=prohibitions.play('enter');
           // Keep the clock covered until both signs are positioned offscreen.
-          if(controller.state.kind==='Q4_INTRO')blackout.clear();
+          if(controller.state.kind==='Q4_INTRO'){
+            if(stage.dataset.festive==='true')void revealChristmasFrame(revision);
+            else blackout.clear();
+          }
         }
       }});
       if(view==='rules'&&!animate){prepareProhibitions();prohibitions.rest();}
@@ -308,6 +336,8 @@ brightness.attach(music.view);
 function updateClockOnlyControl(value){
   clockOnlyToggle.setAttribute('aria-pressed',String(value));
   clockOnlyToggle.setAttribute('aria-label',value?'Uzbrój prezentację na następne ruszenie':'Jadę sam — tylko zegar');
+  // For a new manual ride, the transition itself switches layout on black.
+  if(!value&&controller.manualCycle&&wantsChristmasFrame()&&stage.dataset.festive!=='true')return;
   // Keep the frame through the outgoing fade. Switch to full size on black.
   if(!value||stage.dataset.festive!=='true')updateClockTheme();
 }
@@ -387,7 +417,7 @@ checkForUpdates = startUpdates({
 async function loadRemote({show=false}={}) {
   if(remote){if(show)remote.show();return remote;}
   if(!remoteLoading)remoteLoading=(async()=>{
-    const {RemoteDisplay}=await import('./remote/display.bundle.js?v=vGPT_2.27.1');
+    const {RemoteDisplay}=await import('./remote/display.bundle.js?v=vGPT_2.27.2');
     remote=new RemoteDisplay({controller,preferLocal:fallbackInteractions>0,onListeningActive:()=>{if(!controller.clockOnly&&!controller.manualCycle)music.cancel();}});
     void remote.initialize().catch(()=>remote.notice("Brak łączności z Pilotem."));return remote;
   })().catch(()=>{remoteLoading=null;console.warn('Pilot niedostępny; zegar i lokalny dotyk działają.');return null;});
