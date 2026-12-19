@@ -60,117 +60,134 @@ function lights(c,points,sprite,t) {
   c.globalAlpha=1;
 }
 
-// Clip the actual lit taxi from the tree at rest. The original stays in place.
-function taxi(c,source) {
-  c.save();
-  c.translate(-55,-57);
-  c.scale(1.6,1.6);
-  c.clip(new Path2D('M1 42 Q-2 23 19 15 L22 6 Q23 0 29 1 L43 1 Q48 0 50 14 Q67 10 66 23 Q72 32 69 47 Q68 57 59 62 L58 67 L50 67 L48 65 L34 65 L33 70 L26 70 L24 65 L13 61 L12 64 L6 62 L5 55 Z'));
-  c.drawImage(source,68,307,70,71,0,0,70,71);
-  c.restore();
+// Shuffle whole coins once per cycle so a denomination stays fixed in flight.
+export function coinBatch(random=Math.random) {
+  const values=[5,5,5,5,5,5,5,2,2,2,2,2,1,1,1];
+  for(let i=values.length-1;i>0;i--){
+    const j=Math.floor(random()*(i+1));
+    [values[i],values[j]]=[values[j],values[i]];
+  }
+  return values;
 }
-function coin(c,y,angle,silver) {
+export function fallingCoin(t,values) {
+  if(t<10||t>=15)return null;
+  const n=(t-10)*values.length/5,index=Math.min(values.length-1,Math.floor(n));
+  const phase=n-index;
+  // Spend most of the fall face-on, between the top edge and the slot.
+  const u=2*phase-1;
+  return {value:values[index],y:-75+39*u*(.48+.52*u*u),phase};
+}
+function coin(c,{value,y,phase}) {
+  const gold=['#ac5b07','#ffe47b','#e6a51a','#723109'];
+  const silver=['#817e89','#fefeff','#d7dde9','#384157'];
+  const rim=value===2?gold:silver,center=value===5?gold:silver;
   c.save();
-  c.beginPath();c.rect(-30,-96,60,44);c.clip();
+  c.beginPath();c.rect(-30,-96,60,41);c.clip();
   c.translate(0,y);
-  c.scale(.52+.48*Math.abs(Math.cos(angle)),1);
-  const gold=silver?['#858b9f','#ffffff','#b0bfd0','#455060']:['#b25001','#fff9a3','#ffbd0a','#a14600'];
-  oval(c,0,0,13,13,gold[3]);
-  oval(c,0,-1,12,12,gradient(c,-5,-7,19,[0,'white'],[.22,gold[1]],[.64,gold[2]],[1,gold[0]]));
-  c.strokeStyle=gold[0];c.lineWidth=1.3;c.beginPath();c.arc(0,-1,9,0,tau);c.stroke();
-  c.font='bold 14px sans-serif';c.textAlign='center';c.fillStyle=gold[3];c.fillText('1',0,4);
+  c.scale(.75+.25*Math.sin(Math.PI*phase),1);
+  oval(c,0,0,15,15,rim[3]);
+  oval(c,0,-.6,14.4,14.4,gradient(c,-6,-10,23,[0,'white'],[.3,rim[1]],[.68,rim[0]],[1,rim[1]]));
+  oval(c,0,-.6,11.4,11.4,center[3]);
+  oval(c,0,-.6,10.6,10.6,gradient(c,-4,-7,19,[0,'white'],[.28,center[1]],[.78,center[2]],[1,center[0]]));
+  c.font='900 18px sans-serif';c.textAlign='center';c.fillStyle=value===5?'#632600':'#152035';
+  c.fillText(String(value),0,5.8);
   c.restore();
 }
 
-// Project the ears, feet, checker panels and face about the vertical axis.
-// The muzzle travels ahead of the eyes, and the rear feet disappear behind the body.
-function turningTaxi(c,{turn,smile,flash}) {
-  const yaw=(1-turn)*.87, side=Math.sin(yaw),front=Math.cos(yaw);
-  const x=side*33;
-  const amber=gradient(c,-12,-14,68,[0,'#fff8a0'],[.53,'#ffcf26'],[.82,'#ffa207'],[1,'#aa4501']);
-  const glaze=gradient(c,-12,-15,66,[0,'#fffbd3'],[.52,'#ffe268'],[.85,'#ffaf11'],[1,'#d75e00']);
-  for(const z of [-1,1]) for(const dir of [-1,1]){
-    const foot=dir*front*24+z*side*27;
-    oval(c,foot,41+z*4,8,11,z===1?'#ffbf2a':'#d47504');
-    if(z===1)oval(c,foot-2,48,3,4,'#fff08c');
+// Both rows are cut from a single curved grin. The gold tooth follows the upper arc.
+function grin(c,smile,flash) {
+  c.save();
+  c.translate(0,17);
+  c.rotate(-.07*smile);
+  c.scale(.42+.58*smile,1);
+  c.beginPath();
+  const left=-3*smile,right=-1-3*smile;
+  const a=5-4.4*smile,b=5-3.2*smile;
+  c.moveTo(-29,left);
+  c.bezierCurveTo(-16,a,13,b,29,right);
+  // At rest both curves coincide, leaving just the closed smile.
+  c.bezierCurveTo(13+13*smile,b+20*smile,-16-3*smile,a+26*smile,-29,left);
+  c.closePath();
+  c.lineWidth=2.2+1.3*smile;c.strokeStyle='#7b320a';c.stroke();
+  if(!smile){c.restore();return;}
+  c.clip();
+  c.fillStyle='#fffeef';c.fillRect(-32,-5,64,28);
+  c.translate(0,3.3*(1-smile));
+  c.scale(1,smile);
+  c.fillStyle=gradient(c,11,1,7,[0,'#fffdae'],[.44,'#ffd020'],[1,'#d78400']);
+  c.beginPath();c.moveTo(9,-4);c.lineTo(18,-4);c.lineTo(18,5.5);
+  c.lineTo(9,8);c.fill();
+  c.lineWidth=.85;c.strokeStyle='#c8aaa0';
+  c.beginPath();
+  for(let i=-2;i<=2;i++){
+    c.moveTo(i*9,-4);c.quadraticCurveTo(i*9,8,i*7.7,20);
   }
-  oval(c,-side*9,6,47+side*12,43,amber);
-  c.save();c.translate(-side*13,-44);c.transform(1,.12*side,0,1,0,0);
+  c.stroke();
+  c.lineWidth=1.35;c.strokeStyle='#a3745f';
+  c.beginPath();c.moveTo(-29,2);c.quadraticCurveTo(0,15,29,1);c.stroke();
+  c.restore();
+  if(flash>0)sparkle(c,13,20,16*flash);
+}
+
+// One solid taxi for the entire turn, including both endpoints. All parts move
+// about the same vertical axis. The near side occludes the rear feet and ear.
+function taxi(c,{turn,smile,flash}) {
+  const yaw=(1-turn)*.86, side=Math.sin(yaw),front=Math.cos(yaw);
+  const x=side*33;
+  const amber=gradient(c,-14,-19,76,[0,'#fff8a0'],[.53,'#ffcf26'],[.82,'#ffa207'],[1,'#aa4501']);
+  const glaze=gradient(c,-12,-16,66,[0,'#fffbd3'],[.52,'#ffe268'],[.85,'#ffaf11'],[1,'#d75e00']);
+  for(const z of [-1,1]) for(const dir of [-1,1]){
+    const foot=dir*front*24+z*side*30;
+    const depth=front*z-dir*side;
+    c.save();c.translate(foot,39+4*depth);c.scale(1,1+.12*depth);
+    oval(c,0,0,8,11,gradient(c,-2,6,14,[0,'#ffe145'],[1,'#bc5300']));
+    c.restore();
+  }
+  oval(c,-side*6,6,47+side*7,42,amber);
+  c.save();c.translate(0,-45);c.transform(1,.055*side,0,1,0,0);
   c.fillStyle='#ffcb1b';c.strokeStyle='#ffef79';c.lineWidth=2;
-  c.fill(new Path2D('M-25 8 L-21 -7 Q-20 -12 -15 -12 H15 Q21 -12 22 -6 L25 8 Z'));
+  const roof=new Path2D('M-25 8 L-21 -7 Q-20 -12 -15 -12 H15 Q21 -12 22 -6 L25 8 Z');
+  c.fill(roof);c.stroke(roof);
+  oval(c,0,-10,15,1.5,'#803705');
   for(let row=0;row<2;row++)for(let j=0;j<7;j++){
     c.fillStyle=(j+row)%2?'#492604':'#ffe77c';
     c.fillRect(-18+5*j,-8+row*6,5,6);
   }
   c.restore();
   for(const dir of [-1,1]){
-    c.save();c.translate(side*14+dir*front*33,-22);
+    c.save();c.translate(x+dir*front*32,-21+dir*side*2);
     c.rotate(dir*.45);
-    oval(c,0,0,13,15,'#ffbd23'); oval(c,0,-1,9,11,'#ff8b38');oval(c,0,0,7,9,'#ffb45c');
+    oval(c,0,0,12,15,'#ffbd23');oval(c,0,-1,9,11,'#ff8b38');oval(c,0,0,7,9,'#ffb45c');
     c.restore();
   }
-  if(side>.03){
-    c.save();c.translate(-45,2);c.transform(side,.17*side,0,1,0,0);
+  if(side>0){
+    c.save();c.translate(-45,-2);c.transform(side,.17*side,0,1,0,0);
     c.fillStyle='#492600';
     for(let i=0;i<7;i++)c.fillRect(7*i,(i%2)*8,7.2,8.2);
     c.restore();
   }
   c.save();c.translate(x,0);
-  oval(c,0,5,43*front+2,41,glaze);
+  oval(c,0,5,40*front+5,41,glaze);
   oval(c,-9,-26,10,3,'#fffdd1b0');
   for(const dir of [-1,1]){
     const eye=dir*front*21+side*3;
     c.lineCap='round';c.lineWidth=3.4;c.strokeStyle='#582301';
     c.beginPath();c.moveTo(eye-6,-6);c.quadraticCurveTo(eye,-17-4*smile,eye+6,-6);c.stroke();
-    oval(c,eye,9,7*front,4,'#ff995a');
+    oval(c,eye,9-smile,7*front,4,'#ff995a');
   }
   c.translate(side*10,-smile*3);
   oval(c,0,6,15*front,10,'#ed7747');oval(c,0,4,15*front,10,'#ffad87');
   oval(c,-3,0,6,2,'#ffd3b1');
   for(const dir of [-1,1])oval(c,dir*5.7*front,5,2.4,4,'#aa4524');
-  const w=10+16*smile,h=4+16*smile;
-  c.translate(0,18);
-  c.beginPath();c.moveTo(-w,0);c.quadraticCurveTo(0,6,w,0);
-  c.bezierCurveTo(.8*w,h*1.32,-.8*w,h*1.32,-w,0);
-  c.closePath();c.fillStyle='#621e0c';c.fill();
-  c.save();c.clip();
-  if(smile>.03){
-    oval(c,0,h,12,4,'#e96156');
-    for(let i=-3;i<3;i++){
-      const left=w*i/3;
-      c.fillStyle=i===1?'#ffbf00':'#fffffa';
-      c.fillRect(left+.34,-1,w/3-.68,5+8*smile-Math.abs(i+.5));
-    }
-  }
-  c.restore();
-  if(flash>0)sparkle(c,13,6,16*flash);
+  grin(c,smile,flash);
   c.restore();
 }
-function paintPig(c,source,pose) {
+function paintPig(c,pose,values) {
   c.clearRect(-88,-96,176,168);
-  const {t,turn}=pose;
   oval(c,0,-2,84,74,gradient(c,0,0,78,[0,'#ffad0066'],[.6,'#fa9b0038'],[1,'#ffab0000']));
-  c.save();
-  c.translate(0,1.1*Math.sin(t*2.1));
-  if(turn<.28){
-    c.globalAlpha=1-ease(turn/.28);
-    taxi(c,source);
-    c.globalAlpha=1;
-  }
-  if(turn>0){
-    c.globalAlpha=ease(turn/.28);
-    turningTaxi(c,pose);
-    c.globalAlpha=1;
-  }
-  if(t<10||t>=19.65) {
-    c.globalAlpha=t<10?1:ease((t-19.65)/.35);
-    coin(c,-72+1.5*Math.sin(t*2.1),0,false);
-  } else if(t<15){
-    const n=Math.min(14,Math.floor((t-10)*3));
-    const a=(t-10)*3-n;
-    coin(c,(n===0?-72:-100)+(n===0?36:64)*a*a,a*3.14,n%2===1);
-  }
-  c.restore();
+  taxi(c,pose);
+  const falling=fallingCoin(pose.t,values);
+  if(falling)coin(c,falling);
 }
 
 // Draw once, with irregular needle tips rather than a straight edge over the taxi.
@@ -228,14 +245,21 @@ export class Garland {
     this.stop();
     branches(this.patch,source);
     const start=performance.now();
-    let last=-100;
+    let last=-100,cycle=-1,values,resting=false;
     const frame=now=>{
       if(now-last>=1000/30-1){
         last=now;
         const t=(now-start)/1000;
         lights(this.top,this.lamps,this.sprite,t);
         lights(this.tree,this.treeLamps,this.sprite,t);
-        paintPig(this.pig,source,garlandPose(now-start));
+        const pose=garlandPose(now-start);
+        if(cycle!==Math.floor(t/20)){
+          cycle=Math.floor(t/20);
+          values=coinBatch();
+        }
+        // Keep the side pose pixel-stable while the separate bulbs twinkle.
+        if(!resting||pose.t>=10)paintPig(this.pig,pose,values);
+        resting=pose.t<10;
       }
       if(!reduced)this.raf=requestAnimationFrame(frame);
     };
