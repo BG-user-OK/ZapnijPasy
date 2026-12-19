@@ -1,4 +1,4 @@
-// Zapnij Pasy vGPT_2.25.4 — one invisible control, two distinct gestures.
+// Zapnij Pasy vGPT_2.26.0 — one invisible control, two distinct gestures.
 export function bindHoldControl(element,{onTap,onHold,holdMs=3000,schedule=setTimeout,cancel=clearTimeout}) {
   let timer=null,origin=null,consume=false;
   const clear=()=>{if(timer!==null)cancel(timer);timer=null;};

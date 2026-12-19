@@ -1,4 +1,4 @@
-// TBox-only read-only metadata and confirmed MODE events. One foreground long-poll; no playback endpoint.
+// Paired TBox only. Shared metadata/MODE watch and one short-lived local PLAY.
 export const MUSIC_KEY='zapnij-pasy-music-v1';
 export const MUSIC_DURATION=60000;
 const BASE='http://127.0.0.1:48321';
@@ -30,7 +30,7 @@ export class MusicSlide{
     this.panel=d.createElement('section');this.panel.className='music-settings pairing-panel';this.panel.hidden=true;this.panel.setAttribute('role','dialog');this.panel.setAttribute('aria-modal','true');this.panel.setAttribute('aria-label','Muzyka TBox');
     const heading=d.createElement('h1');heading.textContent='Pokaz muzyki — TBox';
     this.status=d.createElement('p');this.status.setAttribute('role','status');
-    const help=d.createElement('p');help.textContent='Tylko poziomo: okładka przez 60 sekund po dodatkach. Jadę sam: 2 minuty zegara, 1 minuta okładki. Bez zmiany odtwarzania; pasy mają pierwszeństwo.';
+    const help=d.createElement('p');help.textContent='Okładka w poziomie przez 60 sekund po dodatkach. W trybie Jadę sam po 2 minutach zegara. Podczas pracy zegar wznawia muzykę po ruszeniu z Q3 lub stuknięciu Q4. Pasy mają pierwszeństwo.';
     const label=d.createElement('label');label.textContent='Pokaz okładki: ';this.select=d.createElement('select');this.select.setAttribute('aria-label','Pokaz okładki');
     for(const [value,text] of [['1','Włączony'],['0','Wyłączony']]){const o=d.createElement('option');o.value=value;o.textContent=text;this.select.append(o);}label.append(this.select);
     const button=(text,fn)=>{const b=d.createElement('button');b.type='button';b.textContent=text;b.onclick=()=>this.action(fn);return b;};
@@ -51,7 +51,9 @@ export class MusicSlide{
   async request(path,{signal,method='GET',body,timeout=4000}={}){
     const controller=new AbortController(),abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)controller.abort();const timer=this.window.setTimeout(abort,timeout);
     try{
-      const response=await this.window.fetch(BASE+path,{method,body,signal:controller.signal,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',targetAddressSpace:'loopback',headers:body?{'Content-Type':'text/plain;charset=UTF-8'}:{Authorization:'Bearer '+this.token}});
+      const headers=body?{'Content-Type':'text/plain;charset=UTF-8'}:{};
+      if(path!=='/v1/claim')headers.Authorization='Bearer '+this.token;
+      const response=await this.window.fetch(BASE+path,{method,body,signal:controller.signal,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',targetAddressSpace:'loopback',headers});
       if(!response.ok)throw new Error('LOCAL_MUSIC_UNAVAILABLE');
       const max=path.startsWith('/v1/art?')?524288:8192;
       if(Number(response.headers.get('Content-Length'))>max)throw new Error('OVERSIZE');
@@ -59,6 +61,18 @@ export class MusicSlide{
       if(path.startsWith('/v1/art?')){if(response.headers.get('Content-Type')!=='image/jpeg')throw new Error('INVALID_ART');return new this.window.Blob([bytes],{type:'image/jpeg'});}
       return JSON.parse(new TextDecoder().decode(bytes));
     }finally{this.window.clearTimeout(timer);signal?.removeEventListener('abort',abort);}
+  }
+  async resumeMusic(isCurrent){
+    if(!secret(this.token)||this.document.hidden||!isCurrent())return false;
+    const issued=Date.now(),token=this.token;
+    try{
+      const permission=this.modePermission||await this.localPermission();
+      if(permission.state!=='granted'||this.document.hidden||this.token!==token||!isCurrent()||Date.now()-issued>1500)return false;
+      const bytes=globalThis.crypto.getRandomValues(new Uint8Array(16));
+      const id=btoa(String.fromCharCode(...bytes)).slice(0,22).replaceAll('+','-').replaceAll('/','_');
+      const reply=await this.request('/v1/play',{method:'POST',body:'PLAY:'+issued+':'+id,timeout:2000});
+      return reply?.accepted===true;
+    }catch{return false;} // A failure must never delay slides or enqueue a later PLAY.
   }
   async enroll(){
     if(!secret(this.invitation))throw new Error('INVITATION_REQUIRED');
@@ -78,14 +92,27 @@ export class MusicSlide{
       return permissions.query({name:'local-network-access'});
     }
   }
+  acceptStatus(value){
+    const since=this.soloSince?.(),at=value.lastSoloAt;
+    // A confirmed pause may have occurred while Chrome was suspended. Only reconcile
+    // the same still-running cycle, never apply an old pause to a newer tap.
+    if(Number.isSafeInteger(at)&&at>0&&at<=Date.now()&&since&&at>=since&&at>(this.handledSoloAt||0)&&!this.document.hidden){
+      this.handledSoloAt=at;
+      this.onMode?.('SOLO');
+    }
+    this.acceptMode(value.control);
+  }
   acceptMode(event){
     if(!freshModeEvent(event,Date.now())||this.document.hidden||!this.onMode)return;
+    if(event.action==='SOLO'&&(event.createdAt< (this.soloSince?.()||0)||event.createdAt<=(this.handledSoloAt||0)))return;
     // Record a physical gesture once, even when both foreground reads see it.
     try{
       const seen=JSON.parse(this.storage.getItem(MODE_EVENT_KEY)||'[]');
       if(!Array.isArray(seen)||seen.includes(event.id))return;
       this.storage.setItem(MODE_EVENT_KEY,JSON.stringify([...seen.slice(-31),event.id]));
-    }catch{return;}
+    }catch{if(this.lastControl===event.id)return;}
+    this.lastControl=event.id;
+    if(event.action==='SOLO')this.handledSoloAt=event.createdAt;
     this.onMode(event.action);
   }
   stopModeWatch(){this.modePermission?.removeEventListener?.('change',this.permissionChanged);this.modePermission=null;this.window.clearTimeout(this.modeCheck);++this.modeEpoch;this.modeAbort?.abort();this.modeAbort=null;this.window.clearTimeout(this.modeRetry);this.modeRetry=null;}
@@ -107,7 +134,7 @@ export class MusicSlide{
         if(this.needSolo?.()&&Date.now()-lastStatus>=3000){
           try{
             const value=await this.statusRequest(abort.signal);
-            if(!abort.signal.aborted&&epoch===this.modeEpoch)this.acceptMode(value.control);
+            if(!abort.signal.aborted&&epoch===this.modeEpoch)this.acceptStatus(value);
           }catch{/* The main reader owns reconnect. */}
         }
         if(!abort.signal.aborted&&epoch===this.modeEpoch)this.modeCheck=this.window.setTimeout(check,3000);
@@ -117,7 +144,7 @@ export class MusicSlide{
         const value=await this.statusRequest(abort.signal,revision);revision=value.revision;
         if(abort.signal.aborted||epoch!==this.modeEpoch||this.document.hidden)return;
         lastStatus=Date.now();
-        this.acceptMode(value.control);
+        this.acceptStatus(value);
         for(const listener of this.modeListeners)listener(value);
       }
     })().catch(()=>{if(!abort.signal.aborted&&epoch===this.modeEpoch)for(const listener of this.modeListeners)listener(null);}).finally(()=>{if(!abort.signal.aborted&&epoch===this.modeEpoch&&!this.document.hidden){

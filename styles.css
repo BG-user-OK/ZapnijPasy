@@ -1,4 +1,4 @@
-/* Zapnij Pasy vGPT_2.25.4 */
+/* Zapnij Pasy vGPT_2.26.0 */
 :root {
   color-scheme: dark;
   --page: #08090b;
@@ -352,8 +352,9 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 .camera-skip-toggle[aria-pressed="true"]{border-color:#9baebd;background:#738fa4;color:#111418;box-shadow:0 0 0 3px #728da333}
 .camera-skip-toggle[data-crossed="true"]{text-decoration:line-through;text-decoration-thickness:2px}
 :root[data-manual-arming="true"]{--hour-mark-color:#3caa66}
+:root[data-manual-arming="true"] .music-slide:not([hidden])::after{content:"";position:absolute;bottom:5%;right:5%;width:13px;height:13px;background:#3caa66;animation:driver-listen-pulse 1.4s ease-in-out infinite}
 :root[data-manual-arming="true"] .hours .face-content > span::after{animation:driver-listen-pulse 1.4s ease-in-out infinite}
-@media(prefers-reduced-motion:reduce){:root[data-manual-arming="true"] .hours .face-content > span::after{animation:none}}
+@media(prefers-reduced-motion:reduce){:root[data-manual-arming="true"] .hours .face-content > span::after,:root[data-manual-arming="true"] .music-slide:not([hidden])::after{animation:none}}
 
 @media(max-width:480px){.clock-theme-button{padding-inline:6px;font-size:12px}}
 .camera-skip-toggle:focus-visible{outline:2px solid #8a9aa6;outline-offset:3px}

@@ -1,7 +1,7 @@
-// Zapnij Pasy vGPT_2.25.4 — explicit display sequence; all durations use timestamp deadlines.
-import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.25.4';
-import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.25.4';
-import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.25.4';
+// Zapnij Pasy vGPT_2.26.0 — explicit display sequence; all durations use timestamp deadlines.
+import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.26.0';
+import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.26.0';
+import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.26.0';
 export const SOLO_CLOCK_DURATION=120000;
 export function minuteSlot(preferred,minimum,offset=54000){
   const target=Math.round((preferred-offset)/60000)*60000+offset;
@@ -90,6 +90,7 @@ export class DisplayController {
   async startDiscreetIntro(token){
     if(!this.valid(token))return;
     this.state.phase='darkening';
+    this.effects.introStarted?.();
     if(!await this.effects.introFade()||!this.valid(token))return;
     this.state.phase='revealing';
     if(!await this.reveal('rules',token,true))return;
@@ -100,16 +101,21 @@ export class DisplayController {
   async beginPresentation({manual=false,discreet=false}={}){
     if(!manual&&!this.canPresent()){this.enterClockOnly({animate:false});return false;}
     if(this.suspended||this.state.kind.startsWith('PASSENGER'))return false;
+    this.showStartedAt=this.now();
+    this.nextPair=0;
+    this.soloAfterPassenger=false;
     if(manual)this.manualCycle=true;
     if(discreet&&manual&&this.clockOnly){
-      this.clockOnlyLayoutPending=false;this.nextPair=0;
+      this.clockOnlyLayoutPending=false;
       const token=this.enter({kind:'Q4_INTRO',phase:'delay'});
       this.effects.freezeCover?.();this.setClockOnly(false);
+      this.effects.manualPlayback?.();
       this.waitUntil(this.now()+4000,()=>this.startDiscreetIntro(token),token);
       return true;
     }
-    const wasSolo=this.clockOnly;this.clockOnlyLayoutPending=false;this.setClockOnly(false);this.nextPair=0;
+    const wasSolo=this.clockOnly;this.clockOnlyLayoutPending=false;this.setClockOnly(false);
     const token=this.enter({kind:'NORMAL_RESUMING',phase:'clock-hold',view:wasSolo?'solo':'clock'});this.effects.cancel();
+    if(manual)this.effects.manualPlayback?.();
     // Preserve the visible clock/date without an entrance, black fade or immediate prohibitions.
     if(!await this.reveal(wasSolo?'solo':'clock',token,false))return false;
     const deadline=this.align&&!this.continuous()?minuteSlot(this.now()+60000,this.now()+30000,5000):this.now()+60000;
@@ -244,6 +250,7 @@ export class DisplayController {
   }
   startPassenger({animate = true,manual=false} = {}) {
     if(!manual&&!this.canPresent()){this.enterClockOnly({animate:false});return false;}
+    if(this.clockOnly){this.nextPair=0;this.showStartedAt=this.now();}
     if(manual)this.manualCycle=true;
     if(this.manualCycle&&this.state.kind==='GRAPHIC_PAIR_VISIBLE')this.nextPair=this.state.pair;
     this.effects.dimBelts?.(true);this.clockOnlyLayoutPending=false;this.setClockOnly(false);
