@@ -1,7 +1,7 @@
-// Zapnij Pasy vGPT_2.26.0 — explicit display sequence; all durations use timestamp deadlines.
-import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.26.0';
-import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.26.0';
-import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.26.0';
+// Zapnij Pasy vGPT_2.26.1 — explicit display sequence; all durations use timestamp deadlines.
+import { CONFIRMATION_STEPS } from './confirmation-animation.js?v=vGPT_2.26.1';
+import { EXTRAS_DURATION, PIGGY_DURATION } from './extras-animation.js?v=vGPT_2.26.1';
+import { PROHIBITION_ROLL_DURATION } from './prohibition-animation.js?v=vGPT_2.26.1';
 export const SOLO_CLOCK_DURATION=120000;
 export function minuteSlot(preferred,minimum,offset=54000){
   const target=Math.round((preferred-offset)/60000)*60000+offset;
@@ -234,9 +234,8 @@ export class DisplayController {
       await this.effects.music({isCurrent:()=>this.valid(musicToken),duration:()=>this.slideDuration()});
       if(!this.valid(musicToken))return;
     }
-    const continuing=this.effects.manualContinue?.()??this.passengerAllowed();
-    this.endManualCycle(continuing);
-    if(!continuing)return this.enterClockOnly();
+    // The microphone belongs to the first round, the show belongs to the driver.
+    this.effects.manualRound?.();
     return this.restoreClock(true);
   }
   tap() {

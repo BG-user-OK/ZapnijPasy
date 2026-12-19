@@ -1,22 +1,22 @@
-// Zapnij Pasy vGPT_2.26.0
-import { Flap } from './flap.js?v=vGPT_2.26.0';
-import { Clock } from './clock.js?v=vGPT_2.26.0';
-import { ViewTransition } from './view-transition.js?v=vGPT_2.26.0';
-import { SeatBeltAnimation, createSeatBeltSign } from './seat-belt-animation.js?v=vGPT_2.26.0';
-import { ConfirmationAnimation } from './confirmation-animation.js?v=vGPT_2.26.0';
-import { ExtrasAnimation } from './extras-animation.js?v=vGPT_2.26.0';
-import { ProhibitionAnimation, prohibitionGeometry } from './prohibition-animation.js?v=vGPT_2.26.0';
-import { DisplayController } from './display-controller.js?v=vGPT_2.26.0';
-import { bindHoldControl } from './hold-control.js?v=vGPT_2.26.0';
-import { startUpdates } from './updates.js?v=vGPT_2.26.0';
-import { BrightnessControl } from './brightness.js?v=vGPT_2.26.0';
-import { DisplayLayout, layoutGeometry, christmasClockGeometry } from './display-layout.js?v=vGPT_2.26.0';
-import { DateFlap } from './date-flap.js?v=vGPT_2.26.0';
-import { SceneBlackout } from './scene-blackout.js?v=vGPT_2.26.0';
-import { MusicSlide } from './music-slide.js?v=vGPT_2.26.0';
-import { ChristmasDecorations } from './christmas-decorations.js?v=vGPT_2.26.0';
+// Zapnij Pasy vGPT_2.26.1
+import { Flap } from './flap.js?v=vGPT_2.26.1';
+import { Clock } from './clock.js?v=vGPT_2.26.1';
+import { ViewTransition } from './view-transition.js?v=vGPT_2.26.1';
+import { SeatBeltAnimation, createSeatBeltSign } from './seat-belt-animation.js?v=vGPT_2.26.1';
+import { ConfirmationAnimation } from './confirmation-animation.js?v=vGPT_2.26.1';
+import { ExtrasAnimation } from './extras-animation.js?v=vGPT_2.26.1';
+import { ProhibitionAnimation, prohibitionGeometry } from './prohibition-animation.js?v=vGPT_2.26.1';
+import { DisplayController } from './display-controller.js?v=vGPT_2.26.1';
+import { bindHoldControl } from './hold-control.js?v=vGPT_2.26.1';
+import { startUpdates } from './updates.js?v=vGPT_2.26.1';
+import { BrightnessControl } from './brightness.js?v=vGPT_2.26.1';
+import { DisplayLayout, layoutGeometry, christmasClockGeometry } from './display-layout.js?v=vGPT_2.26.1';
+import { DateFlap } from './date-flap.js?v=vGPT_2.26.1';
+import { SceneBlackout } from './scene-blackout.js?v=vGPT_2.26.1';
+import { MusicSlide } from './music-slide.js?v=vGPT_2.26.1';
+import { ChristmasDecorations } from './christmas-decorations.js?v=vGPT_2.26.1';
 
-const APP_VERSION='vGPT_2.26.0';
+const APP_VERSION='vGPT_2.26.1';
 const stage = document.querySelector('.stage');
 const root = stage.querySelector('.clock');
 const signs = stage.querySelector('.signs');
@@ -194,8 +194,8 @@ controller = new DisplayController({continuous:()=>layout.portrait,cameraEnabled
   clockOnly:updateClockOnlyControl,
   manualPlayback:()=>{
     const arm=remote?.manualArm;
-    if(!arm||!remote.workAllowed)return;
-    void music?.resumeMusic?.(()=>remote?.manualArm===arm&&remote.workAllowed&&controller.manualCycle&&
+    if(!arm)return;
+    void music?.resumeMusic?.(()=>remote?.manualArm===arm&&controller.manualCycle&&
       !controller.clockOnly&&!controller.suspended&&!controller.state.kind.startsWith('PASSENGER'));
   },
   introStarted:()=>{
@@ -275,12 +275,12 @@ controller = new DisplayController({continuous:()=>layout.portrait,cameraEnabled
   freeze:()=>cancelVisuals(true),
   cancel:()=>cancelVisuals(false),
   manualFinished:continuing=>remote?.manualFinished(continuing),
-  manualContinue:()=>remote?.hasFreshWork?.(),
+  manualRound:()=>remote?.finishBeltWatch?.(),
   idle:()=>{remote?.clockRestored();remote?.publish?.();checkForUpdates();}
 }});
 music=new MusicSlide({needSolo:()=>started&&(!controller.clockOnly||!!remote?.manualArm),onMode:action=>{
   if(action!=='SOLO')return;
-  if(remote)remote.cancelPresentation();
+  if(remote)remote.cancelPresentation({mode:true});
   else if(controller.state.kind.startsWith('PASSENGER'))controller.soloAfterPassenger=true;
   else controller.enterClockOnly();
 },eligible:()=>started&&!layout.portrait&&!controller.suspended&&(controller.clockOnly||controller.manualCycle||!remote?.listening?.active)&&!controller.state.kind.startsWith('PASSENGER')});
@@ -367,7 +367,7 @@ checkForUpdates = startUpdates({
 async function loadRemote({show=false}={}) {
   if(remote){if(show)remote.show();return remote;}
   if(!remoteLoading)remoteLoading=(async()=>{
-    const {RemoteDisplay}=await import('./remote/display.bundle.js?v=vGPT_2.26.0');
+    const {RemoteDisplay}=await import('./remote/display.bundle.js?v=vGPT_2.26.1');
     remote=new RemoteDisplay({controller,preferLocal:fallbackInteractions>0,onListeningActive:()=>{if(!controller.clockOnly&&!controller.manualCycle)music.cancel();}});
     void remote.initialize().catch(()=>remote.notice("Brak łączności z Pilotem."));return remote;
   })().catch(()=>{remoteLoading=null;console.warn('Pilot niedostępny; zegar i lokalny dotyk działają.');return null;});
