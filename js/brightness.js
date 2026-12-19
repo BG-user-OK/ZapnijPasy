@@ -1,5 +1,5 @@
-// Zapnij Pasy vGPT_2.26.1 — device-local brightness, coarse location only, no remote writes.
-import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.26.1';
+// Zapnij Pasy vGPT_2.27.0 — device-local brightness, coarse location only, no remote writes.
+import {KATOWICE,validCoordinates,daylightState} from './solar-times.js?v=vGPT_2.27.0';
 export const BRIGHTNESS_LEVELS=Object.freeze([10,20,35,50,75,100]);
 export const BRIGHTNESS_KEY='zapnij-pasy-brightness-v1';
 export const CAMERA_SKIP_KEY='zapnij-pasy-camera-skip-v1';
@@ -67,7 +67,7 @@ export class BrightnessControl{
     controls.append(bar);this.status=document.createElement('p');this.status.className='brightness-status';controls.append(this.status);
     this.themeOptions=document.createElement('div');this.themeOptions.className='clock-theme-options';this.themeOptions.hidden=true;
     this.themeOptions.setAttribute('role','group');this.themeOptions.setAttribute('aria-label','Wygląd zegara z klientem');
-    this.themeButtons=[['normal','v.Normal'],['christmas','v.Christmas']].map(([theme,label])=>{
+    this.themeButtons=[['normal','v.Normal'],['christmas','v.Christmas'],['christmas2','v.Christmas2']].map(([theme,label])=>{
       const button=document.createElement('button');button.type='button';button.className='clock-theme-button';
       button.textContent=label;button.dataset.theme=theme;button.setAttribute('aria-pressed',String(theme==='normal'));
       button.addEventListener('click',event=>{event.stopPropagation();if(!this.themeOptions.hidden){onClockThemeChange(theme);this.close();}});
@@ -107,7 +107,7 @@ export class BrightnessControl{
   }
   setClockTheme(theme,visible){
     this.themeOptions.hidden=!visible;
-    this.decorationControl.hidden=!visible||theme!=='christmas';
+    this.decorationControl.hidden=!visible||!['christmas','christmas2'].includes(theme);
     for(const button of this.themeButtons)button.setAttribute('aria-pressed',String(button.dataset.theme===theme));
   }
   updateCameraButton(){

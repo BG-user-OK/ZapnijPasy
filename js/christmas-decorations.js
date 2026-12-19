@@ -1,3 +1,5 @@
+import { Garland } from './christmas-garland.js?v=vGPT_2.27.0';
+
 const GIF = './Grafiki/seasonal/christmas-toyota.gif';
 const STILL = './Grafiki/seasonal/christmas-toyota-still.png';
 const CLOCK_LEAD = 120;
@@ -21,6 +23,12 @@ export class ChristmasDecorations {
     return this.layer.dataset.visible === 'true' || Boolean(this.leaving);
   }
 
+  setGarland(enabled) {
+    this.hide();
+    this.garland?.remove();
+    this.garland = enabled ? new Garland(this.layer) : null;
+  }
+
   show() {
     if (this.leaving) {
       this.layer.dataset.visible = 'true';
@@ -33,11 +41,12 @@ export class ChristmasDecorations {
     const ready = () => {
       this.image.onload = null;
       this.image.onerror = null;
+      this.garland?.start(this.image,this.reducedMotion());
       this.layer.hidden = false;
       this.timer = setTimeout(() => {
         this.waiting = false;
         this.layer.dataset.visible = 'true';
-      }, CLOCK_LEAD);
+      }, this.garland ? 0 : CLOCK_LEAD);
     };
     if (this.source === source && this.image.complete && this.image.naturalWidth) {
       ready();
@@ -50,6 +59,7 @@ export class ChristmasDecorations {
   }
 
   hide(animate = false) {
+    this.garland?.stop();
     if (this.waiting) {
       clearTimeout(this.timer);
       this.image.onload = null;
