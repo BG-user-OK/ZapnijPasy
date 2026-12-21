@@ -16,19 +16,17 @@ const bulbs = [
   [110,295],[93,286],[77,298],[54,291],[31,302],[14,289],[7,310],[43,316],
   [63,307],[24,343],[14,372],[28,389],[46,379]
 ];
-const CYCLE_MS=23000;
+const CYCLE_MS=20000;
 export function garlandPose(ms) {
   const t=(ms%CYCLE_MS)/1000;
-  // The atlas angles already ease into each profile. Ease into the front stop too.
-  let turn=0;
-  if(t>=5&&t<10)turn=224*(t-5)/5;
-  else if(t>=10&&t<15)turn=224;
-  else if(t>=15&&t<16.45)turn=112+112*Math.cos(Math.PI/2*(t-15)/1.45);
-  else if(t>=16.45&&t<18)turn=112;
-  else if(t>=18)turn=112*Math.cos(Math.PI/2*(t-18)/5);
-  const smile=ease((t-16.45)/.6)*ease((18-t)/.45);
+  const direction=Math.floor(ms/CYCLE_MS)%2===0?1:-1;
+  // Restore the original 1 s turn in and 1.4 s turn out, ending on the opposite side.
+  // Each atlas frame is a cosine-spaced angle. Undo that spacing for the timed turn.
+  const yaw=ease(t-15)-ease((20-t)/1.4);
+  const turn=112+direction*Math.round(224*Math.asin(yaw)/Math.PI);
+  const smile=ease(t-16)*ease((18.65-t)/.65);
   const lift=Math.round(15*smile);
-  return {t,frame:lift?224+lift:Math.round(turn),smile,
+  return {t,frame:lift?224+lift:turn,slotX:20*direction,smile,
     flash:Math.pow(Math.max(0,1-Math.abs(t-17.35)/.42),2)};
 }
 
@@ -88,13 +86,13 @@ export function fallingCoin(t,values) {
   const u=2*phase-1;
   return {value:values[index],y:-70+48*u*(.48+.52*u*u),phase};
 }
-function coin(c,{value,y,phase}) {
+function coin(c,{value,y,phase},slotX) {
   const gold=['#ac5b07','#ffe47b','#e6a51a','#723109'];
   const silver=['#817e89','#fefeff','#d7dde9','#384157'];
   const rim=value===2?gold:silver,center=value===5?gold:silver;
   c.save();
-  // The slot on the back of the right-facing pig is 20 px left of its centre.
-  c.translate(-20,0);
+  // Always drop into the slot on the back, without mirroring the denomination.
+  c.translate(slotX,0);
   c.beginPath();c.rect(-20,-96,40,51);c.clip();
   c.translate(0,y);
   c.scale((.75+.25*Math.sin(Math.PI*phase))*(1-.84*ease((phase-.54)/.28)),1);
@@ -150,7 +148,7 @@ function paintPig(c,sheet,pose,values) {
   c.drawImage(sheet,(frame%15)*200,Math.floor(frame/15)*176,200,176,-80,-70.4,160,140.8);
   if(smile>0)grin(c,smile,flash);
   const falling=fallingCoin(pose.t,values);
-  if(falling)coin(c,falling);
+  if(falling)coin(c,falling,pose.slotX);
 }
 
 // Draw once, with irregular needle tips above the lamp.
