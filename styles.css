@@ -1,4 +1,4 @@
-/* Zapnij Pasy vGPT_2.27.2 */
+/* Zapnij Pasy vGPT_2.27.3 */
 :root {
   color-scheme: dark;
   --page: #08090b;
@@ -362,7 +362,7 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 
 /* Christmas2 keeps the independent ornament layer outside every slide and snapshot. */
 .stage[data-festive="true"] {
-  /* The top taxi extends to 152 / 407, also in a wide split-screen window. */
+  /* Keep the illuminated money box above the slides even in wide split-screen windows. */
   --frame-top:max(var(--christmas-decoration-top),40%);
   --frame-height:min(var(--window-height),calc(60% - 10px));
 }
@@ -385,6 +385,11 @@ body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; -webkit-user-s
 .stage[data-festive="true"] .clock:not(.measure-layout) {padding:0}
 .stage[data-festive="true"] .digit {clip-path:inset(0 round var(--radius))}
 .stage[data-festive="true"] .signs {--sign-size:min(var(--window-sign),calc(60vh - 18px));padding:4px;column-gap:6px}
+.stage[data-festive="true"] .signs[data-content="belts"],
+.stage[data-festive="true"] .signs[data-content="belts"] .confirmation-checks {
+  grid-template-columns:repeat(2,var(--sign-size));
+  justify-content:center;
+}
 .stage[data-festive="true"] .music-slide {padding:6px 12px;gap:12px}
 .stage[data-festive="true"] .music-title {font-size:clamp(15px,3.2vw,40px);margin-bottom:6px}
 .stage[data-festive="true"] .music-artist {font-size:clamp(13px,2.4vw,27px);-webkit-line-clamp:2}

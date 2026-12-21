@@ -16,10 +16,20 @@ const bulbs = [
   [110,295],[93,286],[77,298],[54,291],[31,302],[14,289],[7,310],[43,316],
   [63,307],[24,343],[14,372],[28,389],[46,379]
 ];
+const CYCLE_MS=23000;
 export function garlandPose(ms) {
-  const t = (ms % 20000) / 1000;
-  return { t, turn:ease(t-15)*ease((20-t)/1.4),
-    smile:ease(t-16)*ease((18.65-t)/.65), flash:Math.pow(Math.max(0,1-Math.abs(t-17.35)/.42),2) };
+  const t=(ms%CYCLE_MS)/1000;
+  // The atlas angles already ease into each profile. Ease into the front stop too.
+  let turn=0;
+  if(t>=5&&t<10)turn=224*(t-5)/5;
+  else if(t>=10&&t<15)turn=224;
+  else if(t>=15&&t<16.45)turn=112+112*Math.cos(Math.PI/2*(t-15)/1.45);
+  else if(t>=16.45&&t<18)turn=112;
+  else if(t>=18)turn=112*Math.cos(Math.PI/2*(t-18)/5);
+  const smile=ease((t-16.45)/.6)*ease((18-t)/.45);
+  const lift=Math.round(15*smile);
+  return {t,frame:lift?224+lift:Math.round(turn),smile,
+    flash:Math.pow(Math.max(0,1-Math.abs(t-17.35)/.42),2)};
 }
 
 function oval(c,x,y,rx,ry,color) {
@@ -69,22 +79,25 @@ export function coinBatch(random=Math.random) {
   }
   return values;
 }
+const inShower=t=>t>=10&&t<15;
 export function fallingCoin(t,values) {
-  if(t<10||t>=15)return null;
+  if(!inShower(t))return null;
   const n=(t-10)*values.length/5,index=Math.min(values.length-1,Math.floor(n));
   const phase=n-index;
   // Spend most of the fall face-on, between the top edge and the slot.
   const u=2*phase-1;
-  return {value:values[index],y:-75+39*u*(.48+.52*u*u),phase};
+  return {value:values[index],y:-70+48*u*(.48+.52*u*u),phase};
 }
 function coin(c,{value,y,phase}) {
   const gold=['#ac5b07','#ffe47b','#e6a51a','#723109'];
   const silver=['#817e89','#fefeff','#d7dde9','#384157'];
   const rim=value===2?gold:silver,center=value===5?gold:silver;
   c.save();
-  c.beginPath();c.rect(-30,-96,60,41);c.clip();
+  // The slot on the back of the right-facing pig is 20 px left of its centre.
+  c.translate(-20,0);
+  c.beginPath();c.rect(-20,-96,40,51);c.clip();
   c.translate(0,y);
-  c.scale(.75+.25*Math.sin(Math.PI*phase),1);
+  c.scale((.75+.25*Math.sin(Math.PI*phase))*(1-.84*ease((phase-.54)/.28)),1);
   oval(c,0,0,15,15,rim[3]);
   oval(c,0,-.6,14.4,14.4,gradient(c,-6,-10,23,[0,'white'],[.3,rim[1]],[.68,rim[0]],[1,rim[1]]));
   oval(c,0,-.6,11.4,11.4,center[3]);
@@ -97,7 +110,7 @@ function coin(c,{value,y,phase}) {
 // Both rows are cut from a single curved grin. The gold tooth follows the upper arc.
 function grin(c,smile,flash) {
   c.save();
-  c.translate(0,17);
+  c.translate(0,20);
   c.rotate(-.07*smile);
   c.scale(.42+.58*smile,1);
   c.beginPath();
@@ -129,68 +142,18 @@ function grin(c,smile,flash) {
   if(flash>0)sparkle(c,13,20,16*flash);
 }
 
-// One solid taxi for the entire turn, including both endpoints. All parts move
-// about the same vertical axis. The near side occludes the rear feet and ear.
-function taxi(c,{turn,smile,flash}) {
-  const yaw=(1-turn)*.86, side=Math.sin(yaw),front=Math.cos(yaw);
-  const x=side*33;
-  const amber=gradient(c,-14,-19,76,[0,'#fff8a0'],[.53,'#ffcf26'],[.82,'#ffa207'],[1,'#aa4501']);
-  const glaze=gradient(c,-12,-16,66,[0,'#fffbd3'],[.52,'#ffe268'],[.85,'#ffaf11'],[1,'#d75e00']);
-  for(const z of [-1,1]) for(const dir of [-1,1]){
-    const foot=dir*front*24+z*side*30;
-    const depth=front*z-dir*side;
-    c.save();c.translate(foot,39+4*depth);c.scale(1,1+.12*depth);
-    oval(c,0,0,8,11,gradient(c,-2,6,14,[0,'#ffe145'],[1,'#bc5300']));
-    c.restore();
-  }
-  oval(c,-side*6,6,47+side*7,42,amber);
-  c.save();c.translate(0,-45);c.transform(1,.055*side,0,1,0,0);
-  c.fillStyle='#ffcb1b';c.strokeStyle='#ffef79';c.lineWidth=2;
-  const roof=new Path2D('M-25 8 L-21 -7 Q-20 -12 -15 -12 H15 Q21 -12 22 -6 L25 8 Z');
-  c.fill(roof);c.stroke(roof);
-  oval(c,0,-10,15,1.5,'#803705');
-  for(let row=0;row<2;row++)for(let j=0;j<7;j++){
-    c.fillStyle=(j+row)%2?'#492604':'#ffe77c';
-    c.fillRect(-18+5*j,-8+row*6,5,6);
-  }
-  c.restore();
-  for(const dir of [-1,1]){
-    c.save();c.translate(x+dir*front*32,-21+dir*side*2);
-    c.rotate(dir*.45);
-    oval(c,0,0,12,15,'#ffbd23');oval(c,0,-1,9,11,'#ff8b38');oval(c,0,0,7,9,'#ffb45c');
-    c.restore();
-  }
-  if(side>0){
-    c.save();c.translate(-45,-2);c.transform(side,.17*side,0,1,0,0);
-    c.fillStyle='#492600';
-    for(let i=0;i<7;i++)c.fillRect(7*i,(i%2)*8,7.2,8.2);
-    c.restore();
-  }
-  c.save();c.translate(x,0);
-  oval(c,0,5,40*front+5,41,glaze);
-  oval(c,-9,-26,10,3,'#fffdd1b0');
-  for(const dir of [-1,1]){
-    const eye=dir*front*21+side*3;
-    c.lineCap='round';c.lineWidth=3.4;c.strokeStyle='#582301';
-    c.beginPath();c.moveTo(eye-6,-6);c.quadraticCurveTo(eye,-17-4*smile,eye+6,-6);c.stroke();
-    oval(c,eye,9-smile,7*front,4,'#ff995a');
-  }
-  c.translate(side*10,-smile*3);
-  oval(c,0,6,15*front,10,'#ed7747');oval(c,0,4,15*front,10,'#ffad87');
-  oval(c,-3,0,6,2,'#ffd3b1');
-  for(const dir of [-1,1])oval(c,dir*5.7*front,5,2.4,4,'#aa4524');
-  grin(c,smile,flash);
-  c.restore();
-}
-function paintPig(c,pose,values) {
+// The first 15 rows are the 3D turn. The last row lifts the snout for the smile.
+function paintPig(c,sheet,pose,values) {
   c.clearRect(-88,-96,176,168);
-  oval(c,0,-2,84,74,gradient(c,0,0,78,[0,'#ffad0066'],[.6,'#fa9b0038'],[1,'#ffab0000']));
-  taxi(c,pose);
+  oval(c,0,-2,84,74,gradient(c,0,0,74,[0,'#ffb30083'],[.56,'#ffa50045'],[1,'#ffab0000']));
+  const {frame,smile,flash}=pose;
+  c.drawImage(sheet,(frame%15)*200,Math.floor(frame/15)*176,200,176,-80,-70.4,160,140.8);
+  if(smile>0)grin(c,smile,flash);
   const falling=fallingCoin(pose.t,values);
   if(falling)coin(c,falling);
 }
 
-// Draw once, with irregular needle tips rather than a straight edge over the taxi.
+// Draw once, with irregular needle tips above the lamp.
 function branches(c,source){
   c.save();
   c.clip(new Path2D('M0 0 H176 V54 L166 109 H12 L0 77 Z'));
@@ -234,6 +197,9 @@ export class Garland {
     this.patch=canvas(278,0,176,116,1);
     this.pig=canvas(278,0,176,168,2);
     this.pig.translate(88,96);
+    this.sheet=doc.createElement('img');
+    this.sheet.decoding='async';
+    this.sheet.src='./Grafiki/seasonal/skarbonka.webp';
     this.top=canvas(0,0,719,161,1);
     this.tree=canvas(0,161,150,246,1);
     this.tree.translate(0,-161);
@@ -243,29 +209,38 @@ export class Garland {
   }
   start(source,reduced) {
     this.stop();
-    branches(this.patch,source);
     const start=performance.now();
-    let last=-100,cycle=-1,values,resting=false;
+    let last=-100,cycle=-1,values,previous;
+    const renderPig=now=>{
+      if(!this.sheet.complete||!this.sheet.naturalWidth)return;
+      if(!previous)branches(this.patch,source);
+      const pose=garlandPose(now-start);
+      const batch=Math.floor((now-start)/CYCLE_MS);
+      if(cycle!==batch){
+        cycle=batch;
+        values=coinBatch();
+      }
+      // Include the first frame after the shower so no partial coin remains on screen.
+      if(!previous||previous.frame!==pose.frame||previous.smile!==pose.smile||
+          previous.flash!==pose.flash||inShower(pose.t)||inShower(previous.t)){
+        paintPig(this.pig,this.sheet,pose,values);
+      }
+      previous=pose;
+    };
+    if(!this.sheet.complete)this.sheet.onload=()=>renderPig(reduced?start:performance.now());
     const frame=now=>{
       if(now-last>=1000/30-1){
         last=now;
         const t=(now-start)/1000;
         lights(this.top,this.lamps,this.sprite,t);
         lights(this.tree,this.treeLamps,this.sprite,t);
-        const pose=garlandPose(now-start);
-        if(cycle!==Math.floor(t/20)){
-          cycle=Math.floor(t/20);
-          values=coinBatch();
-        }
-        // Keep the side pose pixel-stable while the separate bulbs twinkle.
-        if(!resting||pose.t>=10)paintPig(this.pig,pose,values);
-        resting=pose.t<10;
+        renderPig(now);
       }
       if(!reduced)this.raf=requestAnimationFrame(frame);
     };
     frame(start);
   }
-  stop(){cancelAnimationFrame(this.raf);}
+  stop(){cancelAnimationFrame(this.raf);this.sheet.onload=null;}
   remove(){
     this.stop();
     for(const c of [this.top,this.tree,this.patch,this.pig])c.canvas.remove();

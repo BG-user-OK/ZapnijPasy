@@ -1,9 +1,11 @@
-// Zapnij Pasy vGPT_2.27.2 — two signs rolling as a spaced convoy in either layout.
+// Zapnij Pasy vGPT_2.27.3 — two signs rolling as a spaced convoy in either layout.
 export const PROHIBITION_ROLL_DURATION=4000;
-export function prohibitionGeometry({width,height,size,left=12,right=12,top=10,bottom=10,gap=12}){
+export function prohibitionGeometry({width,height,size,left=12,right=12,top=10,bottom=10,gap=12,compact=false}){
   const cell=Math.max(1,(width-left-right-gap)/2),diameter=Math.max(1,Math.min(size,cell,height-top-bottom));
-  const first=left+(cell-diameter)/2;
-  return {size:diameter,left:first,right:first+cell+gap,y:top+(height-top-bottom-diameter)/2,distance:width,angle:width/(diameter/2)*180/Math.PI};
+  // The shallow Christmas2 window has spare horizontal space. Put it outside the pair.
+  const stride=compact?diameter:cell;
+  const first=left+cell-(stride+diameter)/2;
+  return {size:diameter,left:first,right:first+stride+gap,y:top+(height-top-bottom-diameter)/2,distance:width,angle:width/(diameter/2)*180/Math.PI};
 }
 export class ProhibitionAnimation{
   constructor(host,{reducedMotion=()=>false,now=()=>Date.now(),schedule=(fn,ms)=>setTimeout(fn,ms),cancel=id=>clearTimeout(id),measure}={}){
@@ -20,7 +22,8 @@ export class ProhibitionAnimation{
   }
   resize(){
     if(!this.host.querySelector('.prohibition-scene'))return;
-    const g=prohibitionGeometry(this.measure());this.scene.style.setProperty('--prohibition-size',g.size+'px');
+    const compact=this.host.closest?.('.stage')?.dataset.festive==='true';
+    const g=prohibitionGeometry({...this.measure(),compact});this.scene.style.setProperty('--prohibition-size',g.size+'px');
     const actors=this.track.querySelectorAll('.prohibition-actor');actors.forEach((a,i)=>{a.style.left=(i?g.right:g.left)+'px';a.style.top=g.y+'px';});
     this.geometry=g;if(this.pending)this.configure(this.pending.direction);
   }
