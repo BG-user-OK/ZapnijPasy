@@ -1,22 +1,23 @@
-// Zapnij Pasy vGPT_2.27.4
-import { Flap } from './flap.js?v=vGPT_2.27.4';
-import { Clock } from './clock.js?v=vGPT_2.27.4';
-import { ViewTransition } from './view-transition.js?v=vGPT_2.27.4';
-import { SeatBeltAnimation, createSeatBeltSign } from './seat-belt-animation.js?v=vGPT_2.27.4';
-import { ConfirmationAnimation } from './confirmation-animation.js?v=vGPT_2.27.4';
-import { ExtrasAnimation } from './extras-animation.js?v=vGPT_2.27.4';
-import { ProhibitionAnimation, prohibitionGeometry } from './prohibition-animation.js?v=vGPT_2.27.4';
-import { DisplayController } from './display-controller.js?v=vGPT_2.27.4';
-import { bindHoldControl } from './hold-control.js?v=vGPT_2.27.4';
-import { startUpdates } from './updates.js?v=vGPT_2.27.4';
-import { BrightnessControl } from './brightness.js?v=vGPT_2.27.4';
-import { DisplayLayout, layoutGeometry, christmasClockGeometry } from './display-layout.js?v=vGPT_2.27.4';
-import { DateFlap } from './date-flap.js?v=vGPT_2.27.4';
-import { SceneBlackout } from './scene-blackout.js?v=vGPT_2.27.4';
-import { MusicSlide } from './music-slide.js?v=vGPT_2.27.4';
-import { ChristmasDecorations } from './christmas-decorations.js?v=vGPT_2.27.4';
+// Zapnij Pasy vGPT_2.28.0
+import { WaterRipple } from './water-ripple.js?v=vGPT_2.28.0';
+import { Flap } from './flap.js?v=vGPT_2.28.0';
+import { Clock } from './clock.js?v=vGPT_2.28.0';
+import { ViewTransition } from './view-transition.js?v=vGPT_2.28.0';
+import { SeatBeltAnimation, createSeatBeltSign } from './seat-belt-animation.js?v=vGPT_2.28.0';
+import { ConfirmationAnimation } from './confirmation-animation.js?v=vGPT_2.28.0';
+import { ExtrasAnimation } from './extras-animation.js?v=vGPT_2.28.0';
+import { ProhibitionAnimation, prohibitionGeometry } from './prohibition-animation.js?v=vGPT_2.28.0';
+import { DisplayController } from './display-controller.js?v=vGPT_2.28.0';
+import { bindHoldControl } from './hold-control.js?v=vGPT_2.28.0';
+import { startUpdates } from './updates.js?v=vGPT_2.28.0';
+import { BrightnessControl } from './brightness.js?v=vGPT_2.28.0';
+import { DisplayLayout, layoutGeometry, christmasClockGeometry } from './display-layout.js?v=vGPT_2.28.0';
+import { DateFlap } from './date-flap.js?v=vGPT_2.28.0';
+import { SceneBlackout } from './scene-blackout.js?v=vGPT_2.28.0';
+import { MusicSlide } from './music-slide.js?v=vGPT_2.28.0';
+import { ChristmasDecorations } from './christmas-decorations.js?v=vGPT_2.28.0';
 
-const APP_VERSION='vGPT_2.27.4';
+const APP_VERSION='vGPT_2.28.0';
 const stage = document.querySelector('.stage');
 const root = stage.querySelector('.clock');
 const signs = stage.querySelector('.signs');
@@ -31,6 +32,7 @@ brightness.attach(root);
 brightness.attach(signs);
 const modules = Array.from(root.querySelectorAll('.digit'), element => new Flap(element));
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const ripple = new WaterRipple(stage,()=>reducedMotion.matches);
 const decorations = new ChristmasDecorations(stage,root,()=>reducedMotion.matches);
 brightness.attach(decorations.layer);
 const dateFlap = new DateFlap(layout.blank,{reducedMotion:()=>reducedMotion.matches});
@@ -327,6 +329,7 @@ controller = new DisplayController({continuous:()=>layout.portrait,cameraEnabled
 }});
 music=new MusicSlide({needSolo:()=>started&&(!controller.clockOnly||!!remote?.manualArm),onMode:action=>{
   if(action!=='SOLO')return;
+  ripple.cancel();
   if(remote)remote.cancelPresentation({mode:true});
   else if(controller.state.kind.startsWith('PASSENGER'))controller.soloAfterPassenger=true;
   else controller.enterClockOnly();
@@ -343,6 +346,7 @@ function updateClockOnlyControl(value){
 }
 updateClockOnlyControl(controller.clockOnly);
 function suspend() {
+  ripple.cancel();
   brightness.suspend();
   remote?.suspend();
   suspended = true;
@@ -361,15 +365,38 @@ function resume() {
     else if((layout.portrait||currentView==='clock'||currentView==='solo') && !transition.busy && !clock.running) clock.start();
   }
 }
-bindHoldControl(toggle,{onTap:()=>{
+// Keep long presses, MODE and automatic events independent of short taps.
+// A changed ride or belt alarm must not turn a pending tap into the opposite command.
+function afterWave(action, rideControl=false) {
+  return point=>{
+    if(suspended||document.hidden)return;
+    const solo=controller.clockOnly, arm=remote?.manualArm??null;
+    const beltState=()=>controller.state.kind.startsWith('PASSENGER')?controller.state.kind:null;
+    const belts=beltState();
+    ripple.play(point,()=>{
+      if(suspended||document.hidden)return;
+      if(rideControl&&(solo!==controller.clockOnly||arm!==(remote?.manualArm??null)||belts!==beltState()))return;
+      action();
+    });
+  };
+}
+bindHoldControl(toggle,{onTap:afterWave(()=>{
   if(!started)return;
   if(!controller.clockOnly&&controller.state.kind!=='Q4_INTRO')music.cancel();
   if(remote)remote.localPassengerTap();
   else if(controller.clockOnly)loadRemote().then(r=>{if(r&&controller.clockOnly&&!controller.suspended)r.localPassengerTap();});
-},onHold:()=>loadRemote({show:true})});
-bindHoldControl(brightnessToggle,{onTap:()=>brightness.open(),onHold:()=>{brightness.close();loadRemote({show:true});}});
-bindHoldControl(clockOnlyToggle,{onTap:()=>{if(!started)return;if(remote)remote.localToggleClockOnly();else if(controller.clockOnly)loadRemote().then(r=>{if(r&&controller.clockOnly&&!controller.suspended)r.localToggleClockOnly();});else if(controller.toggleClockOnly())++fallbackInteractions;}});
-layoutToggle.addEventListener('click',()=>{
+},true),onHold:()=>loadRemote({show:true})});
+bindHoldControl(brightnessToggle,{
+  onTap:afterWave(()=>brightness.open()),
+  onHold:()=>{brightness.close();loadRemote({show:true});}
+});
+bindHoldControl(clockOnlyToggle,{onTap:afterWave(()=>{
+  if(!started)return;
+  if(remote)remote.localToggleClockOnly();
+  else if(controller.clockOnly)loadRemote().then(r=>{if(r&&controller.clockOnly&&!controller.suspended)r.localToggleClockOnly();});
+  else if(controller.toggleClockOnly())++fallbackInteractions;
+},true)});
+layoutToggle.addEventListener('click',afterWave(()=>{
   if(!started)return;
   brightness.close();layout.toggle(transition);layoutToggle.setAttribute('aria-pressed',String(layout.portrait));fitViewport();
   if(currentView==='rules'&&!prohibitions.pending){prepareProhibitions();prohibitions.rest();}
@@ -377,7 +404,7 @@ layoutToggle.addEventListener('click',()=>{
   else if(!layout.portrait&&currentView!=='clock'&&currentView!=='solo')settleClock();
   if(!layout.portrait)dateFlap.hide();
   controller.layoutChanged();
-});
+}));
 window.addEventListener('resize',fitViewport);
 window.addEventListener('orientationchange',fitViewport);
 window.visualViewport?.addEventListener('resize',fitViewport);
@@ -409,7 +436,7 @@ Promise.all(requiredAssets.map(name=>new Promise((resolve,reject)=>{
   try{if(localStorage.getItem('zapnij-pasy-remote-pair-v1')||/^#supervisor-invite=/.test(location.hash))loadRemote();}catch{/* Local clock remains available. */}
 }).catch(error=>console.warn(error.message));
 checkForUpdates = startUpdates({
-  isBusy:()=>transition.busy || blackout.busy || dateFlap.busy || decorations.leaving || modules.some(module=>module.pending!==undefined),
+  isBusy:()=>ripple.busy || transition.busy || blackout.busy || dateFlap.busy || decorations.leaving || modules.some(module=>module.pending!==undefined),
   deferReload:()=>!controller.safeToReload || !!remote?.manualArm || !brightness.panel.hidden,
   beforeReload:()=>{try{sessionStorage.setItem(UPDATE_STATE,JSON.stringify(controller.snapshot()));}catch{} suspend();}
 }) || (()=>{});
@@ -417,7 +444,7 @@ checkForUpdates = startUpdates({
 async function loadRemote({show=false}={}) {
   if(remote){if(show)remote.show();return remote;}
   if(!remoteLoading)remoteLoading=(async()=>{
-    const {RemoteDisplay}=await import('./remote/display.bundle.js?v=vGPT_2.27.4');
+    const {RemoteDisplay}=await import('./remote/display.bundle.js?v=vGPT_2.28.0');
     remote=new RemoteDisplay({controller,preferLocal:fallbackInteractions>0,onListeningActive:()=>{if(!controller.clockOnly&&!controller.manualCycle)music.cancel();}});
     void remote.initialize().catch(()=>remote.notice("Brak łączności z Pilotem."));return remote;
   })().catch(()=>{remoteLoading=null;console.warn('Pilot niedostępny; zegar i lokalny dotyk działają.');return null;});

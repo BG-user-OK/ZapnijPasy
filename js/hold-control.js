@@ -1,16 +1,16 @@
-// Zapnij Pasy vGPT_2.27.4 — one invisible control, two distinct gestures.
+// Zapnij Pasy vGPT_2.28.0 — one invisible control, two distinct gestures.
 export function bindHoldControl(element,{onTap,onHold,holdMs=3000,schedule=setTimeout,cancel=clearTimeout}) {
-  let timer=null,origin=null,consume=false;
+  let timer=null,origin=null,touch=null,consume=false;
   const clear=()=>{if(timer!==null)cancel(timer);timer=null;};
   const down=event=>{
     if(event.button!==undefined&&event.button!==0)return;
-    clear();consume=false;origin={x:event.clientX,y:event.clientY,id:event.pointerId};
-    timer=schedule(()=>{timer=null;consume=true;onHold();},holdMs);
+    clear();consume=false;touch={clientX:event.clientX,clientY:event.clientY};origin={x:event.clientX,y:event.clientY,id:event.pointerId};
+    timer=schedule(()=>{timer=null;consume=true;onHold?.();},holdMs);
   };
   const move=event=>{if(origin&&Math.hypot(event.clientX-origin.x,event.clientY-origin.y)>12){clear();consume=true;}};
   const up=()=>{clear();origin=null;};
   const aborted=()=>{if(origin){clear();origin=null;consume=true;}};
-  const click=event=>{if(consume){event.preventDefault();consume=false;return;}onTap();};
+  const click=event=>{const point=touch;touch=null;if(consume){event.preventDefault();consume=false;return;}onTap(event.detail===0?event:point||event);};
   const context=event=>event.preventDefault();
   element.addEventListener('pointerdown',down);
   element.addEventListener('pointermove',move);

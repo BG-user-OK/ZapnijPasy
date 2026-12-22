@@ -1,5 +1,5 @@
-// Zapnij Pasy vGPT_2.27.4 — quiet, coordinated updates; no installation UI.
-const VERSION = 'vGPT_2.27.4';
+// Zapnij Pasy vGPT_2.28.0 — quiet, coordinated updates; no installation UI.
+const VERSION = 'vGPT_2.28.0';
 const BASE = '/ZapnijPasy/';
 export function startUpdates({ isBusy = () => false, beforeReload = () => {}, deferReload = () => false } = {}) {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
