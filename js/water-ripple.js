@@ -1,5 +1,5 @@
-// Zapnij Pasy vGPT_2.28.0 — short taps on the four live display quadrants.
-export const RIPPLE_MS = 1400;
+// Zapnij Pasy vGPT_2.28.1 — short taps on the four live display quadrants.
+export const RIPPLE_MS = 2000;
 const TAU = 2*Math.PI;
 const clamp = x => Math.max(0, Math.min(1,x));
 const smooth = x => clamp(x)**2*(3-2*clamp(x));
@@ -19,13 +19,15 @@ export function waveGeometry(rect, point) {
 // The tail clears even the farthest corner before the tap is handed off.
 export function waveProfile({reach,unit},ms) {
   const t = clamp(ms/RIPPLE_MS);
-  const impact = smooth((ms+32)/150)*(1-smooth((ms-110)/210));
+  // Scale the original impact and travelling crests together.
+  const profileMs = t*1400;
+  const impact = smooth((profileMs+32)/150)*(1-smooth((profileMs-110)/210));
   const front = (reach/unit+234)*clamp((t-.055)/.945);
   const rings = crests.map((gain,i)=>{
     const r = front-spacing[i];
     return {r, width:widths[i], strength:gain*smooth(r/46)/(1+.0018*Math.max(0,r))};
   }).filter(ring=>ring.strength>0);
-  return {impact, bowl:40+42*smooth(ms/210), rings};
+  return {impact, bowl:40+42*smooth(profileMs/210), rings};
 }
 
 export function radialSlope(distance, {impact,bowl,rings}) {

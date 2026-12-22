@@ -1,4 +1,4 @@
-import { Garland } from './christmas-garland.js?v=vGPT_2.28.0';
+import { Garland } from './christmas-garland.js?v=vGPT_2.28.1';
 
 const GIF = './Grafiki/seasonal/christmas-toyota.gif';
 const STILL = './Grafiki/seasonal/christmas-toyota-still.png';
