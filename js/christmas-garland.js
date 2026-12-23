@@ -141,8 +141,7 @@ function grin(c,smile,flash) {
 }
 
 // The first 15 rows are the 3D turn. The last row lifts the snout for the smile.
-function paintPig(c,sheet,pose,values) {
-  c.clearRect(-88,-96,176,168);
+export function paintPig(c,sheet,pose,values) {
   oval(c,0,-2,84,74,gradient(c,0,0,74,[0,'#ffb30083'],[.56,'#ffa50045'],[1,'#ffab0000']));
   const {frame,smile,flash}=pose;
   c.drawImage(sheet,(frame%15)*200,Math.floor(frame/15)*176,200,176,-80,-70.4,160,140.8);
@@ -221,6 +220,7 @@ export class Garland {
       // Include the first frame after the shower so no partial coin remains on screen.
       if(!previous||previous.frame!==pose.frame||previous.smile!==pose.smile||
           previous.flash!==pose.flash||inShower(pose.t)||inShower(previous.t)){
+        this.pig.clearRect(-88,-96,176,168);
         paintPig(this.pig,this.sheet,pose,values);
       }
       previous=pose;

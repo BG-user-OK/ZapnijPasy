@@ -1,4 +1,4 @@
-// Zapnij Pasy vGPT_2.28.1 — device-local layout; one live clock, one graphic surface.
+// Zapnij Pasy vGPT_2.29.0 — device-local layout; one live clock, one graphic surface.
 export const LAYOUT_KEY='zapnij-pasy-layout-v1';
 export const CLOCK_THEME_KEY='zapnij-pasy-clock-theme-v1';
 const CHRISTMAS_SCALE=.8;
@@ -19,7 +19,7 @@ export class DisplayLayout{
   constructor({stage,clock,signs,document,storage=null}){
     Object.assign(this,{stage,clock,signs,storage});this.portrait=false;this.clockTheme='normal';
     try{this.portrait=storage?.getItem(LAYOUT_KEY)==='portrait';}catch{/* Landscape remains the default. */}
-    try{const theme=storage?.getItem(CLOCK_THEME_KEY);if(['christmas','christmas2'].includes(theme))this.clockTheme=theme;}catch{/* Normal remains available. */}
+    try{const theme=storage?.getItem(CLOCK_THEME_KEY);if(['christmas','christmas2','sylwester'].includes(theme))this.clockTheme=theme;}catch{/* Normal remains available. */}
     this.blank=document.createElement('div');this.blank.className='blank-view';this.blank.setAttribute('aria-hidden','true');stage.append(this.blank);
   }
   bounds(){
@@ -29,7 +29,7 @@ export class DisplayLayout{
   allowsClockTheme(width,height){return !this.portrait&&width>height;}
   effectiveClockTheme(width,height,solo){return this.allowsClockTheme(width,height)&&!solo?this.clockTheme:'normal';}
   setClockTheme(theme){
-    if(!['normal','christmas','christmas2'].includes(theme))return;
+    if(!['normal','christmas','christmas2','sylwester'].includes(theme))return;
     this.clockTheme=theme;
     try{this.storage?.setItem(CLOCK_THEME_KEY,theme);}catch{/* The choice remains available until reload. */}
   }

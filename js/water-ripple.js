@@ -1,4 +1,4 @@
-// Zapnij Pasy vGPT_2.28.1 — short taps on the four live display quadrants.
+// Zapnij Pasy vGPT_2.29.0 — short taps on the four live display quadrants.
 export const RIPPLE_MS = 2000;
 const TAU = 2*Math.PI;
 const clamp = x => Math.max(0, Math.min(1,x));

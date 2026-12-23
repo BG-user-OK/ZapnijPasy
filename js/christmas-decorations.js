@@ -1,4 +1,5 @@
-import { Garland } from './christmas-garland.js?v=vGPT_2.28.1';
+import { Garland } from './christmas-garland.js?v=vGPT_2.29.0';
+import { Sylwester } from './sylwester.js?v=vGPT_2.29.0';
 
 const GIF = './Grafiki/seasonal/christmas-toyota.gif';
 const STILL = './Grafiki/seasonal/christmas-toyota-still.png';
@@ -23,10 +24,12 @@ export class ChristmasDecorations {
     return this.layer.dataset.visible === 'true' || Boolean(this.leaving);
   }
 
-  setGarland(enabled) {
+  setGarland(enabled,theme) {
     this.hide();
     this.garland?.remove();
-    this.garland = enabled ? new Garland(this.layer) : null;
+    this.newYear = enabled && theme==='sylwester';
+    this.image.style.display=this.newYear?'none':'';
+    this.garland = this.newYear ? new Sylwester(this.layer) : enabled ? new Garland(this.layer) : null;
   }
 
   show() {
@@ -36,6 +39,12 @@ export class ChristmasDecorations {
       return;
     }
     if (this.visible || this.waiting) return;
+    if(this.newYear){
+      this.garland.start(this.reducedMotion());
+      this.layer.hidden=false;
+      this.layer.dataset.visible='true';
+      return;
+    }
     const source = this.reducedMotion() ? STILL : GIF;
     this.waiting = true;
     const ready = () => {
